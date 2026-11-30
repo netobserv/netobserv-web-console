@@ -140,11 +140,17 @@ describe('useNetflowTablePagination', () => {
       lokiTimestampNs: String(timestamp * 1_000_000_000)
     };
     const secondFlow: Record = { ...firstFlow, key: firstFlow.key + 1 };
+    const olderFlow: Record = {
+      ...firstFlow,
+      key: firstFlow.key + 2,
+      lokiTimestampNs: String((timestamp - 2) * 1_000_000_000)
+    };
     const getRecords = jest
       .fn()
       .mockResolvedValueOnce({ records: [firstFlow], stats: { ...stats, limitReached: true } })
       .mockResolvedValueOnce({ records: [firstFlow], stats: { ...stats, limitReached: true } })
-      .mockResolvedValueOnce({ records: [firstFlow, secondFlow], stats: { ...stats, limitReached: true } });
+      .mockResolvedValueOnce({ records: [firstFlow, secondFlow], stats: { ...stats, limitReached: true } })
+      .mockResolvedValueOnce({ records: [olderFlow], stats });
     const setFlows = jest.fn();
     const setError = jest.fn();
     const wrapper = makeWrapper(getRecords, setFlows, setError, 4000, 6000);
@@ -163,6 +169,16 @@ describe('useNetflowTablePagination', () => {
     expect(result.current.olderError).toBeDefined();
     expect(setError).not.toHaveBeenCalled();
     expect(setFlows).toHaveBeenLastCalledWith([firstFlow]);
+
+    await act(async () => {
+      await result.current.fetchOlder(true);
+    });
+
+    expect(getRecords).toHaveBeenCalledTimes(4);
+    expect(getRecords.mock.calls[3][0]).toEqual(
+      expect.objectContaining({ endTime: String(timestamp - 1), startTime: String(timestamp - 30) })
+    );
+    expect(setFlows).toHaveBeenLastCalledWith([firstFlow, olderFlow]);
   });
 
   it('retries the Loki limits lookup after the fallback expires', async () => {

@@ -59,6 +59,13 @@ interface CachedBoundaryQueryLimit {
   expiresAt?: number;
 }
 
+class BoundaryQueryLimitError extends Error {
+  constructor(timestamp: number) {
+    super(`Unable to retrieve all flows at ${timestamp}; the query limit was reached.`);
+    this.name = 'BoundaryQueryLimitError';
+  }
+}
+
 const movePagingWindowBack = (paging: FlowPagingState, expand = false): void => {
   const previousEnd = paging.currentStart;
   if (previousEnd <= paging.maxOlderStart) {
@@ -123,7 +130,7 @@ const getCompleteTimestampSecond = async (
       return response.records;
     }
     if (limit >= queryLimit || response.records.length <= previousRecordCount) {
-      throw new Error(`Unable to retrieve all flows at ${timestamp}; the query limit was reached.`);
+      throw new BoundaryQueryLimitError(timestamp);
     }
     previousRecordCount = response.records.length;
     limit = Math.min(limit * 2, queryLimit);
@@ -508,6 +515,14 @@ export const useNetflowTablePagination = (flows: Record[], onLoadedRangeChange?:
         }
       } catch (err) {
         if (pagingRef.current === paging) {
+          if (err instanceof BoundaryQueryLimitError && paging.pendingOlderBoundary !== undefined) {
+            const boundaryTime = paging.pendingOlderBoundary;
+            paging.pendingOlderBoundary = undefined;
+            if (paging.pendingOlderNeedsCursorAdvance) {
+              advanceOlderCursor(paging, boundaryTime);
+            }
+            paging.pendingOlderNeedsCursorAdvance = undefined;
+          }
           // A failed query doesn't prove that Loki has no older flows. Pause
           // automatic retries and let the next user scroll retry the request.
           paging.blockedByError = true;
