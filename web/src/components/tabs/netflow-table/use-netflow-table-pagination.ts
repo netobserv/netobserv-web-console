@@ -212,6 +212,17 @@ const isFlowInRange = (flow: Record, range: TimeRange): boolean => {
   return time !== undefined && time >= range.from && time <= range.to;
 };
 
+const getObservationKey = (flow: Record): string => `${get7Tuple(flow)}@${getPagingTimeSeconds(flow) ?? flow.key}`;
+
+const groupFlowsByObservation = (flows: Record[]): Map<string, Record[]> => {
+  const groups = new Map<string, Record[]>();
+  flows.forEach(flow => {
+    const key = getObservationKey(flow);
+    groups.set(key, [...(groups.get(key) ?? []), flow]);
+  });
+  return groups;
+};
+
 const mergeRefreshedSessionFlows = (
   sessionFlows: Record[],
   currentFlows: Record[],
@@ -226,27 +237,27 @@ const mergeRefreshedSessionFlows = (
     return [...newCurrentFlows, ...refreshedSessionFlows];
   }
 
-  const currentFlowsByTuple = new Map(currentFlows.map(flow => [get7Tuple(flow), flow]));
-  const sessionTuples = new Set(sessionFlows.map(get7Tuple));
-  const insertedTuples = new Set<string>();
+  const currentFlowsByObservation = groupFlowsByObservation(currentFlows);
+  const sessionObservations = new Set(sessionFlows.map(getObservationKey));
+  const insertedObservations = new Set<string>();
   const refreshedSessionFlows: Record[] = [];
 
   sessionFlows.forEach(flow => {
-    const tuple = get7Tuple(flow);
-    const refreshedFlow = isFlowInRange(flow, refreshedRange) ? currentFlowsByTuple.get(tuple) : undefined;
-    if (!refreshedFlow) {
+    const observation = getObservationKey(flow);
+    const refreshedFlows = isFlowInRange(flow, refreshedRange) ? currentFlowsByObservation.get(observation) : undefined;
+    if (!refreshedFlows) {
       refreshedSessionFlows.push(flow);
       return;
     }
-    if (!insertedTuples.has(tuple)) {
-      refreshedSessionFlows.push(refreshedFlow);
-      insertedTuples.add(tuple);
+    if (!insertedObservations.has(observation)) {
+      refreshedSessionFlows.push(...refreshedFlows);
+      insertedObservations.add(observation);
     }
   });
 
   const newCurrentFlows = currentFlows.filter(flow => {
-    const tuple = get7Tuple(flow);
-    return !sessionTuples.has(tuple) && !insertedTuples.has(tuple);
+    const observation = getObservationKey(flow);
+    return !sessionObservations.has(observation) && !insertedObservations.has(observation);
   });
   return [...newCurrentFlows, ...refreshedSessionFlows];
 };

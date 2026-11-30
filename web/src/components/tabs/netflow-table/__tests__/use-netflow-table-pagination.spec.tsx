@@ -407,6 +407,37 @@ describe('useNetflowTablePagination', () => {
     expect(setFlows).toHaveBeenLastCalledWith([electedFlow]);
   });
 
+  it('preserves distinct refreshed observations for the same tuple', async () => {
+    const timestamp = Math.floor(Date.now() / 1000) - 30;
+    const firstFlow: Record = {
+      ...FlowsSample[0],
+      key: FlowsSample[0].key + 425,
+      labels: { ...FlowsSample[0].labels, FlowDirection: FlowDirection.Ingress },
+      fields: { ...FlowsSample[0].fields, TimeFlowEndMs: timestamp * 1000 }
+    };
+    const secondFlow: Record = {
+      ...firstFlow,
+      key: firstFlow.key + 1,
+      fields: { ...firstFlow.fields, TimeFlowEndMs: (timestamp - 10) * 1000 }
+    };
+    const getRecords = jest
+      .fn()
+      .mockResolvedValueOnce({ records: [firstFlow, secondFlow], stats })
+      .mockResolvedValueOnce({ records: [firstFlow, secondFlow], stats });
+    const setFlows = jest.fn();
+    const wrapper = makeWrapper(getRecords, setFlows);
+    const { result } = renderHook(() => useNetflowTablePagination([]), { wrapper });
+
+    await act(async () => {
+      await result.current.fetch({ from: timestamp - 30, to: timestamp + 30 }, undefined, false, false);
+    });
+    await act(async () => {
+      await result.current.fetch({ from: timestamp - 30, to: timestamp + 30 }, undefined, false, false);
+    });
+
+    expect(setFlows).toHaveBeenLastCalledWith([firstFlow, secondFlow]);
+  });
+
   it('preserves duplicate reporters when refreshing a loaded session', async () => {
     const timestamp = Math.floor(Date.now() / 1000) - 30;
     const ingressFlow: Record = {
