@@ -770,11 +770,22 @@ export const useNetflowTablePagination = (flows: Record[], onLoadedRangeChange?:
       }
       const metricsRange =
         showHistogram && paging.metricsStart !== undefined ? extendTimeRangeToStart(range, paging.metricsStart) : range;
+      const isInitialRelativePage =
+        typeof range === 'number' && histogramRange === undefined && !paging.initializedFromResult;
+      const recordsQuery = isInitialRelativePage
+        ? {
+            ...tableQuery,
+            timeRange: undefined,
+            startTime: tableRange.from.toString(),
+            endTime: tableRange.to.toString()
+          }
+        : tableQuery;
       const promises: Promise<Stats>[] = [
-        getRecords(tableQuery).then(res => {
+        getRecords(recordsQuery).then(res => {
           const currentFlows = showDuplicates ? res.records : mergeFlowReporters(res.records);
           if (!paging.initializedFromResult) {
             if (
+              !isInitialRelativePage &&
               typeof range === 'number' &&
               histogramRange === undefined &&
               Number.isSafeInteger(res.unixTimestamp) &&

@@ -56,10 +56,12 @@ describe('useNetflowTablePagination', () => {
   it('pins the initial relative query bounds and keeps later refreshes relative', async () => {
     const initialNow = 1_700_000_000_000;
     const serverNow = initialNow / 1000 + 120;
+    const initialEnd = initialNow / 1000;
+    const initialStart = initialEnd - 60;
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(initialNow);
     const initialFlow: Record = {
       ...FlowsSample[0],
-      fields: { ...FlowsSample[0].fields, TimeFlowEndMs: (serverNow - 30) * 1000 }
+      fields: { ...FlowsSample[0].fields, TimeFlowEndMs: (initialEnd - 30) * 1000 }
     };
     let resolveInitial: ((value: { records: Record[]; stats: Stats; unixTimestamp?: number }) => void) | undefined;
     const initialResponse = new Promise<{ records: Record[]; stats: Stats; unixTimestamp?: number }>(resolve => {
@@ -79,9 +81,9 @@ describe('useNetflowTablePagination', () => {
     });
     expect(getRecords).toHaveBeenCalledWith(
       expect.objectContaining({
-        timeRange: 60,
-        startTime: undefined,
-        endTime: undefined
+        timeRange: undefined,
+        startTime: String(initialStart),
+        endTime: String(initialEnd)
       })
     );
     nowSpy.mockReturnValue(initialNow + 60_000);
@@ -93,7 +95,7 @@ describe('useNetflowTablePagination', () => {
       await result.current.fetchOlder();
     });
 
-    expect(getRecords.mock.calls[1][0]).toEqual(expect.objectContaining({ startTime: String(serverNow - 60) }));
+    expect(getRecords.mock.calls[1][0]).toEqual(expect.objectContaining({ startTime: String(initialStart) }));
     await act(async () => {
       await result.current.fetch(60, undefined, false, false);
     });
@@ -543,7 +545,7 @@ describe('useNetflowTablePagination', () => {
   });
 
   it('uses the server timestamp to anchor fresh newer pulls', async () => {
-    const initialNow = 1_700_000_000_000;
+    const initialNow = 1_000_000;
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(initialNow);
     const initialFlow: Record = {
       ...FlowsSample[0],
@@ -566,7 +568,7 @@ describe('useNetflowTablePagination', () => {
 
     expect(getRecords.mock.calls[1][0]).toEqual(expect.objectContaining({ startTime: '970', endTime: undefined }));
 
-    nowSpy.mockReturnValue(initialNow + 1000);
+    nowSpy.mockReturnValue(initialNow + 20_000);
     await act(async () => {
       await result.current.fetchNewer();
     });
