@@ -33,7 +33,7 @@ export const getFlowRecords = (params: FlowQuery): Promise<RecordsResult> => {
 };
 
 export const getAlerts = (match?: string): Promise<AlertsResult> => {
-  let url = '/api/prometheus/api/v1/rules?type=alert';
+  let url = `${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=alert`;
   if (match !== undefined) {
     url += `&${encodeURIComponent('match[]')}=${encodeURIComponent('{' + match + '}')}`;
   }
@@ -55,7 +55,7 @@ export const getAlertsByRuleGroup = (ruleGroups: string | readonly string[]): Pr
   const groups = Array.isArray(ruleGroups) ? ruleGroups : [ruleGroups];
   const groupKeyEnc = encodeURIComponent('rule_group[]');
   const query = groups.map(g => `${groupKeyEnc}=${encodeURIComponent(g)}`).join('&');
-  const url = `/api/prometheus/api/v1/rules?type=alert&${query}`;
+  const url = `${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=alert&${query}`;
   return axios.get(url).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
@@ -68,7 +68,7 @@ export const getAlertsByRuleGroup = (ruleGroups: string | readonly string[]): Pr
 // (e.g. by alertname only) can still suppress OVN alerts whose prometheus label lives on
 // PrometheusRule metadata rather than on the alert itself, so we fetch all active silences.
 export const getAllSilencedAlerts = (): Promise<SilencedAlert[]> => {
-  return axios.get('/api/alertmanager/api/v2/silences').then(r => {
+  return axios.get(`${ContextSingleton.getHost()}/api/alertmanager/api/v2/silences`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -77,7 +77,7 @@ export const getAllSilencedAlerts = (): Promise<SilencedAlert[]> => {
 };
 
 export const getSilencedAlerts = (match: string): Promise<SilencedAlert[]> => {
-  return axios.get(`/api/alertmanager/api/v2/silences?filter=${match}`).then(r => {
+  return axios.get(`${ContextSingleton.getHost()}/api/alertmanager/api/v2/silences?filter=${match}`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -88,17 +88,19 @@ export const getSilencedAlerts = (match: string): Promise<SilencedAlert[]> => {
 export const getRecordingRules = (match: string): Promise<AlertsResult> => {
   const matchKeyEnc = encodeURIComponent('match[]');
   const matchValEnc = encodeURIComponent('{' + match + '}');
-  return axios.get(`/api/prometheus/api/v1/rules?type=record&${matchKeyEnc}=${matchValEnc}`).then(r => {
-    if (r.status >= 400) {
-      throw new Error(`${r.statusText} [code=${r.status}]`);
-    }
-    return r.data;
-  });
+  return axios
+    .get(`${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=record&${matchKeyEnc}=${matchValEnc}`)
+    .then(r => {
+      if (r.status >= 400) {
+        throw new Error(`${r.statusText} [code=${r.status}]`);
+      }
+      return r.data;
+    });
 };
 
 export const queryPrometheusMetric = (query: string): Promise<unknown> => {
   const queryEnc = encodeURIComponent(query);
-  return axios.get(`/api/prometheus/api/v1/query?query=${queryEnc}`).then(r => {
+  return axios.get(`${ContextSingleton.getHost()}/api/prometheus/api/v1/query?query=${queryEnc}`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
