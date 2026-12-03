@@ -15,7 +15,6 @@ import '@patternfly/react-core/dist/styles/base-no-reset.css';
 import './headlamp.css';
 
 configure({ isolateGlobalState: true });
-ContextSingleton.setStandalone();
 initI18N('/plugins/netobserv-plugin/locales/{{lng}}/{{ns}}.json', false);
 
 // Development escape hatch, e.g. a port-forwarded backend:
@@ -47,7 +46,7 @@ const NetObservRoute = () => {
   usePatternFlyThemeSync();
   if (backendHostOverride) {
     // Development override: skip discovery entirely.
-    ContextSingleton.setHost(backendHostOverride);
+    ContextSingleton.init('headlamp-plugin', backendHostOverride);
     return (
       <div className={overrideClass}>
         <NetflowTrafficParent />

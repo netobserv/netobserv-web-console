@@ -28,7 +28,6 @@ import { useTheme } from '../../utils/theme-hook';
 import { getURLParams, navigateTo } from '../../utils/url';
 import { RefreshDropdown } from '../dropdowns/refresh-dropdown';
 import { HealthRulesManager } from '../forms/healthRule/manager';
-import { healthRuleSetupPath } from '../forms/healthRule/paths';
 import FlowCollectorStatusIndicator from '../status/flowcollector-status-indicator';
 import { formatContextTabTitle, getHealthContextDefinition, NETOBSERV_CONTEXT_NETOBSERV } from './health-context';
 import { fetchHealthContexts } from './health-contexts-fetcher';
@@ -47,6 +46,7 @@ import { getReadonlyContextDescriptor } from './readonly-context-descriptors';
 import { buildReadonlyStats } from './readonly-health-helper';
 import { getNetobservContextStats, getReadonlyContextStats, HealthContextTabTitle, HealthTabTitle } from './tab-title';
 
+import { ContextSingleton } from '../../utils/context';
 import './health.css';
 
 type NetobservSubTab = 'global' | 'per-node' | 'per-namespace' | 'per-owner';
@@ -195,7 +195,7 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
   };
 
   const isDrawerOpen = isScoringDrawerOpen || isRulesManagerOpen;
-  const ruleSetupPath = healthRuleSetupPath();
+  const ruleSetupPath = ContextSingleton.getUrl('health-rule-wizard');
 
   const renderContextTabs = () => (
     <Flex className={`health-tabs-container health-context-tabs-row ${isDarkTheme ? 'dark' : ''}`}>

@@ -20,9 +20,9 @@ import { useSchemaDescription, useSchemaLabel } from './utils';
 /** Token resolved at render time so FlowCollector form can deep-link without circular imports. */
 export const HEALTH_RULE_WIZARD_HREF_TOKEN = '__health_rule_wizard__';
 
-const resolveExternalHref = (href: string): string => {
+const resolveExternalHref = (href: string): string | undefined => {
   if (href === HEALTH_RULE_WIZARD_HREF_TOKEN) {
-    return ContextSingleton.isStandalone() ? '/console-health-rule-wizard' : '/network-health/rules/setup';
+    return ContextSingleton.getUrl('health-rule-wizard');
   }
   return href;
 };

@@ -1,4 +1,3 @@
-import { K8sModel } from '@openshift-console/dynamic-plugin-sdk';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { ContextSingleton } from '../../../utils/context';
@@ -13,21 +12,13 @@ jest.mock('../../../utils/url', () => ({
   }) => <a {...props} href={to.pathname} />
 }));
 
-const flowCollectorModel = {
-  apiGroup: 'flows.netobserv.io',
-  apiVersion: 'v1beta2',
-  kind: 'FlowCollector'
-} as K8sModel;
-
 describe('<SecondaryAction />', () => {
   afterEach(() => {
-    ContextSingleton.setFlowCollectorK8SModel(undefined);
     jest.restoreAllMocks();
   });
 
   it('shows OpenShift console links in plugin mode', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(false);
-    ContextSingleton.setFlowCollectorK8SModel(flowCollectorModel);
+    ContextSingleton.init('openshift-console-plugin');
 
     const { rerender } = render(<SecondaryAction />);
 
@@ -50,8 +41,7 @@ describe('<SecondaryAction />', () => {
   });
 
   it('hides OpenShift console links in standalone mode and preserves other actions', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(true);
-    ContextSingleton.setFlowCollectorK8SModel(flowCollectorModel);
+    ContextSingleton.init('standalone');
     const clearFilters = jest.fn();
 
     render(<SecondaryAction clearFilters={clearFilters} />);

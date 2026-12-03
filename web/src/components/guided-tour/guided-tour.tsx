@@ -33,7 +33,7 @@ const onIndexChangeFunctions: IndexChangeFunction[] = [];
 // eslint-disable-next-line react/display-name
 export const GuidedTourPopover = React.forwardRef<GuidedTourHandle, GuidedTourPopoverProps>((props, ref) => {
   const { t } = useTranslation('plugin__netobserv-plugin');
-  const isStandalone = ContextSingleton.isStandalone();
+  const assetsPath = ContextSingleton.getUrl('assets');
   const { highlightElement, clearHighlights } = useHighLight(props.isDark);
   const [items, setItems] = React.useState<GuidedTourItem[]>([]);
   const [index, setIndex] = React.useState<number | undefined>();
@@ -145,11 +145,7 @@ export const GuidedTourPopover = React.forwardRef<GuidedTourHandle, GuidedTourPo
         <Flex direction={{ default: 'column' }}>
           <FlexItem flex={{ default: 'flex_1' }}>{currentItem!.description}</FlexItem>
           <FlexItem>
-            {currentItem!.assetName && (
-              <img
-                src={`${isStandalone ? '/assets/' : '/api/plugins/netobserv-plugin/assets/'}${currentItem.assetName}`}
-              />
-            )}
+            {assetsPath && currentItem!.assetName && <img src={`${assetsPath}/${currentItem.assetName}`} />}
           </FlexItem>
         </Flex>
       }

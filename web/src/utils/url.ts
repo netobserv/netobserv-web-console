@@ -52,34 +52,25 @@ export const useParams = <T extends Record<string, string | undefined> = Record<
 
 export const useSearchParams = useRouterSearchParams;
 
-export const netflowTrafficPath = () => {
-  if (ContextSingleton.isStandalone()) {
-    return '/console-netflow-traffic';
-  }
-  return '/netflow-traffic';
-};
-
-const flowCollectorBasePath = '/k8s/cluster/flows.netobserv.io~v1beta2~FlowCollector';
-
 export const flowCollectorPath = (action: 'new' | 'setup' | 'edit' | 'status') => {
-  if (ContextSingleton.isStandalone() && !ContextSingleton.isMock()) {
-    return undefined;
-  }
-  switch (action) {
-    case 'new':
-      return `${flowCollectorBasePath}/~new`;
-    case 'setup':
-      return `${flowCollectorBasePath}/setup`;
-    case 'edit':
-      return `${flowCollectorBasePath}/edit`;
-    case 'status':
-      return `${flowCollectorBasePath}/status`;
+  const basePath = ContextSingleton.getUrl('flowcollector');
+  if (basePath) {
+    switch (action) {
+      case 'new':
+        return `${basePath}/~new`;
+      case 'setup':
+        return `${basePath}/setup`;
+      case 'edit':
+        return `${basePath}/edit`;
+      case 'status':
+        return `${basePath}/status`;
+    }
   }
 };
 
 const flowCollectorPathSegment = (pathname: string = window.location.pathname): string | undefined => {
-  const prefix = `${flowCollectorBasePath}/`;
-  if (!pathname.startsWith(prefix)) {
+  const prefix = ContextSingleton.getUrl('flowcollector', '/');
+  if (!prefix || !pathname.startsWith(prefix)) {
     return undefined;
   }
   return pathname.slice(prefix.length).split('/')[0] || undefined;

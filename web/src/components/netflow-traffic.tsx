@@ -78,7 +78,7 @@ import {
   setURLFilters
 } from '../utils/router';
 import { useTheme } from '../utils/theme-hook';
-import { netflowTrafficPath, useNavigate } from '../utils/url';
+import { useNavigate } from '../utils/url';
 import { useURLSync } from '../utils/url-sync-hook';
 import NetflowTrafficDrawer, { NetflowTrafficDrawerHandle } from './drawer/netflow-traffic-drawer';
 import { rateMetricFunctions, timeMetricFunctions } from './dropdowns/metric-function-dropdown';
@@ -120,7 +120,7 @@ export const NetflowTraffic: React.FC<NetflowTrafficProps> = ({
   const navigate = useNavigate();
   const isDarkTheme = useTheme();
   const [extensions] = useResolvedExtensions<ModelFeatureFlag>(isModelFeatureFlag);
-  ContextSingleton.setContext(forcedNamespace);
+  ContextSingleton.setForcedNamespace(forcedNamespace);
 
   // ===== STATE MANAGEMENT =====
   // Config state
@@ -205,15 +205,6 @@ export const NetflowTraffic: React.FC<NetflowTrafficProps> = ({
   const [_selectedRecord, setSelectedRecord] = React.useState<Record | undefined>(undefined);
   const [_selectedElement, setSelectedElement] = React.useState<GraphElementPeer | undefined>(undefined);
   const [_searchEvent, setSearchEvent] = React.useState<SearchEvent | undefined>(undefined);
-
-  // ===== SIDE EFFECTS =====
-  // Set FlowCollector model in ContextSingleton when k8sModels change
-  React.useEffect(() => {
-    const flowCollectorModelKey = Object.keys(k8sModels).find(k => k.includes('FlowCollector'));
-    if (flowCollectorModelKey) {
-      ContextSingleton.setFlowCollectorK8SModel(k8sModels[flowCollectorModelKey]);
-    }
-  }, [k8sModels]);
 
   // ===== CONFIG CAPABILITIES =====
   const caps = useConfigCapabilities({
@@ -491,7 +482,7 @@ export const NetflowTraffic: React.FC<NetflowTrafficProps> = ({
 
   const clearFilters = React.useCallback(() => {
     if (forcedFilters) {
-      navigate(netflowTrafficPath());
+      ContextSingleton.ifUrl('network-traffic', navigate);
     } else if (filters) {
       //set URL Param to empty value to be able to restore state coming from another page
       const empty: Filters = { ...filters, list: [], match: 'all' };

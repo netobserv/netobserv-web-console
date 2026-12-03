@@ -148,7 +148,7 @@ export const FlowMetricWizard: FC<FlowMetricWizardProps> = props => {
                     name={t('Review')}
                     id="review-step"
                     body={{ className: 'wizard-editor-container' }}
-                    footer={ContextSingleton.isStandalone() ? undefined : <></>}
+                    footer={ContextSingleton.isMock() ? undefined : <></>}
                   >
                     <ResourceYAMLEditor
                       initialResource={data}

@@ -113,7 +113,7 @@ export const DiscoverBackend: React.FC<DiscoverBackendProps> = ({ cluster }) => 
   }
 
   const host = `/clusters/${cluster}/api/v1/namespaces/${config.namespace}/services/http:${backendService}:${config.port}/proxy`;
-  ContextSingleton.setHost(host);
+  ContextSingleton.init('headlamp-plugin', host);
   return <NetflowTrafficParent />;
 };
 

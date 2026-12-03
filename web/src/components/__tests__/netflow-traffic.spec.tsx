@@ -122,7 +122,7 @@ describe('<NetflowTraffic />', () => {
   });
 
   it.each([false, true])('should refresh on preset switches with the same metric (standalone=%s)', async standalone => {
-    const standaloneSpy = jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(standalone);
+    const standaloneSpy = jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(!standalone);
     window.localStorage.clear();
     getConfigMock.mockResolvedValueOnce({
       ...FullConfigResultSample,

@@ -27,6 +27,7 @@ import {
 import { Match } from '../../../model/flow-query';
 import { QuickFilter } from '../../../model/quick-filters';
 import { autoCompleteCache } from '../../../utils/autocomplete-cache';
+import { ContextSingleton } from '../../../utils/context';
 import {
   bnfFilterValue,
   hasSrcAndDstFilters,
@@ -35,7 +36,7 @@ import {
   swapFilters,
   swapFilterValue
 } from '../../../utils/filters-helper';
-import { getPathWithParams, netflowTrafficPath, useNavigate } from '../../../utils/url';
+import { getPathWithParams, useNavigate } from '../../../utils/url';
 import { MatchDropdown } from '../../dropdowns/match-dropdown';
 import { DestinationIcon, EndpointIcon, SourceIcon } from '../../icons';
 import { Direction } from '../filters-toolbar';
@@ -437,7 +438,7 @@ export const FiltersChips: React.FC<FiltersChipsProps> = ({
           <Button
             id="edit-filters-button"
             data-test="edit-filters-button"
-            onClick={() => navigate(getPathWithParams(netflowTrafficPath()))}
+            onClick={() => navigate(getPathWithParams(ContextSingleton.getUrl('network-traffic')!))}
           >
             {t('Edit filters')}
           </Button>

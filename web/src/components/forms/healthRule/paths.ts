@@ -1,46 +1,20 @@
 import { ContextSingleton } from '../../../utils/context';
 
-export const networkHealthPath = () =>
-  ContextSingleton.isStandalone() ? '/console-network-health' : '/network-health';
-
-export const healthRuleSetupPath = () => {
-  if (ContextSingleton.isStandalone()) {
-    if (ContextSingleton.isMock()) {
-      return '/console-health-rule-wizard';
-    }
-    // Standalone / no mock case: setup currently unavailable, needs rbac / https://github.com/netobserv/netobserv-operator/issues/2554
-    return undefined;
-  }
-  return '/network-health/rules/setup';
-};
-
 /** Edit/customize a FlowCollector template — template is always in query (and path in plugin mode). */
 export const healthRuleEditTemplatePath = (template: string) => {
   const q = `template=${encodeURIComponent(template)}`;
-  if (ContextSingleton.isStandalone()) {
-    if (ContextSingleton.isMock()) {
-      return `/console-health-rule-wizard?${q}`;
-    }
-    // Standalone / no mock case: edit currently unavailable, needs rbac / https://github.com/netobserv/netobserv-operator/issues/2554
-    return undefined;
-  }
-  return `/network-health/rules/template/${encodeURIComponent(template)}?${q}`;
+  const append = ContextSingleton.isOpenShiftPlugin() ? `/${encodeURIComponent(template)}?${q}` : `?${q}`;
+  return ContextSingleton.getUrl('health-rule-edit-template', append);
 };
 
 /** Edit a custom PrometheusRule — ns/name in query (and path in plugin mode). */
 export const healthRuleEditCustomPath = (namespace: string, name: string) => {
   const q = `namespace=${encodeURIComponent(namespace)}&name=${encodeURIComponent(name)}`;
-  if (ContextSingleton.isStandalone()) {
-    if (ContextSingleton.isMock()) {
-      return `/console-health-rule-wizard?${q}`;
-    }
-    // Standalone / no mock case: edit currently unavailable, needs rbac / https://github.com/netobserv/netobserv-operator/issues/2554
-    return undefined;
-  }
-  return `/network-health/rules/ns/${encodeURIComponent(namespace)}/name/${encodeURIComponent(name)}?${q}`;
+  const append = ContextSingleton.isOpenShiftPlugin()
+    ? `/${encodeURIComponent(namespace)}/name/${encodeURIComponent(name)}?${q}`
+    : `?${q}`;
+  return ContextSingleton.getUrl('health-rule-edit-custom', append);
 };
-
-export const networkHealthCreatedPath = () => networkHealthPath() + '?ruleCreated=1';
 
 const safeDecodeURIComponent = (value: string): string => {
   try {

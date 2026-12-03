@@ -24,11 +24,12 @@ import { ActionsColumn, IAction, Table, Tbody, Td, Th, Thead, Tr } from '@patter
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HealthTemplate } from '../../../model/config';
+import { ContextSingleton } from '../../../utils/context';
 import { useK8sModel } from '../../../utils/k8s-models-hook';
 import { navigateTo } from '../../../utils/url';
 import Modal from '../../modals/modal';
 import { isK8sConflictError, k8sErrorMessage } from '../utils';
-import { healthRuleEditCustomPath, healthRuleEditTemplatePath, healthRuleSetupPath } from './paths';
+import { healthRuleEditCustomPath, healthRuleEditTemplatePath } from './paths';
 import { removeHealthRuleFromFlowCollector } from './templateForm';
 import { FLOW_COLLECTOR_GVK, FLPHealthRule, PROMETHEUS_RULE_GVK, PrometheusRuleResource } from './types';
 import { HEALTH_RULE_DEFAULTS, HealthRuleDefaultSummary } from './variantDefaults';
@@ -183,7 +184,7 @@ export const HealthRulesManager: React.FC<HealthRulesManagerProps> = ({ isOpen, 
     return [];
   };
 
-  const setupPath = healthRuleSetupPath();
+  const setupPath = ContextSingleton.getUrl('health-rule-wizard');
 
   const confirmPending = async () => {
     if (!pending) {

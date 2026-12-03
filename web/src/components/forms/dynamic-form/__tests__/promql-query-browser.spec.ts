@@ -1,3 +1,4 @@
+import { ContextSingleton } from '../../../../utils/context';
 import { buildMonitoringQueryBrowserPath, inferMonitoringQueryUnits } from '../promql-query-browser';
 
 describe('inferMonitoringQueryUnits', () => {
@@ -31,11 +32,15 @@ describe('inferMonitoringQueryUnits', () => {
 });
 
 describe('buildMonitoringQueryBrowserPath', () => {
+  beforeAll(() => {
+    ContextSingleton.init('openshift-console-plugin');
+  });
+
   it('encodes PromQL into OpenShift query-browser URL with bps', () => {
     const expr = `sum by (SrcK8S_Namespace, DstK8S_Namespace) (
   rate(netobserv_workload_egress_bytes_total{SrcK8S_Namespace!="", DstK8S_Namespace!=""}[5m])
 )`;
-    const path = buildMonitoringQueryBrowserPath(expr);
+    const path = buildMonitoringQueryBrowserPath(expr)!;
     expect(path.startsWith('/monitoring/query-browser?')).toBe(true);
     expect(path).toContain('units=bps');
     const params = new URLSearchParams(path.slice(path.indexOf('?')));
@@ -43,7 +48,7 @@ describe('buildMonitoringQueryBrowserPath', () => {
   });
 
   it('omits units when not inferred', () => {
-    const path = buildMonitoringQueryBrowserPath('up == 0');
+    const path = buildMonitoringQueryBrowserPath('up == 0')!;
     expect(path).not.toContain('units=');
     expect(new URLSearchParams(path.slice(path.indexOf('?'))).get('query0')).toBe('up == 0');
   });
