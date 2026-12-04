@@ -40,6 +40,11 @@ type indexedStream struct {
 	index   int
 }
 
+type indexedEntry struct {
+	streamIndex int
+	entry       model.Entry
+}
+
 func uniqueStream(s *model.Stream) string {
 	var labels []string
 	for lbl := range s.Labels {
@@ -120,12 +125,22 @@ func (m *StreamMerger) Add(from *model.QueryResponse, ds constants.DataSource) (
 func (m *StreamMerger) Get() *model.AggregatedQueryResponse {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	streams := m.merged
+	uniqueEntries := 0
+	for _, stream := range streams {
+		uniqueEntries += len(stream.Entries)
+	}
+	limitReached := m.limitReached
+	if m.reqLimit > 0 && uniqueEntries > m.reqLimit {
+		limitReached = true
+		streams = limitStreams(streams, m.reqLimit)
+	}
 	return &model.AggregatedQueryResponse{
 		ResultType: model.ResultTypeStream,
-		Result:     m.merged,
+		Result:     streams,
 		Stats: model.AggregatedStats{
 			NumQueries:   m.numQueries,
-			LimitReached: m.limitReached,
+			LimitReached: limitReached,
 			TotalEntries: m.totalEntries,
 			Duplicates:   m.duplicates,
 			QueriesStats: m.stats,
@@ -133,4 +148,38 @@ func (m *StreamMerger) Get() *model.AggregatedQueryResponse {
 		},
 		UnixTimestamp: time.Now().Unix(),
 	}
+}
+
+func limitStreams(streams model.Streams, limit int) model.Streams {
+	if limit <= 0 {
+		return streams
+	}
+	entries := []indexedEntry{}
+	for streamIndex, stream := range streams {
+		for _, entry := range stream.Entries {
+			entries = append(entries, indexedEntry{streamIndex: streamIndex, entry: entry})
+		}
+	}
+	if len(entries) <= limit {
+		return streams
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].entry.Timestamp.After(entries[j].entry.Timestamp)
+	})
+	keptByStream := make(map[int][]model.Entry, len(streams))
+	for _, indexed := range entries[:limit] {
+		keptByStream[indexed.streamIndex] = append(keptByStream[indexed.streamIndex], indexed.entry)
+	}
+	limited := model.Streams{}
+	for streamIndex, stream := range streams {
+		kept := keptByStream[streamIndex]
+		if len(kept) == 0 {
+			continue
+		}
+		sort.SliceStable(kept, func(i, j int) bool {
+			return kept[i].Timestamp.After(kept[j].Timestamp)
+		})
+		limited = append(limited, model.Stream{Labels: stream.Labels, Entries: kept})
+	}
+	return limited
 }
