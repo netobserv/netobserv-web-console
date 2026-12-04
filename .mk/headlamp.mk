@@ -9,15 +9,20 @@ headlamp-plugin-image: ## Build and push the headlamp plugin OCI image
 	@echo "### Pushing the headlamp plugin image"
 	$(OCI_BIN) push ${HEADLAMP_IMAGE}:${HEADLAMP_TAG};
 
+.PHONY: headlamp-plugin-image-tar
+headlamp-plugin-image-tar: ## Build an image tar of the headlamp plugin
+	@echo "### Building the headlamp plugin image for tar"
+	$(OCI_BIN) build --ulimit nofile=20480:20480 ${OCI_BUILD_OPTS} -t ${HEADLAMP_IMAGE}:${HEADLAMP_TAG} -f Dockerfile.headlamp .
+	mkdir -p ./out
+	$(OCI_BIN) save -o out/image-headlamp.tar ${HEADLAMP_IMAGE}:${HEADLAMP_TAG}
+
 .PHONY: headlamp-deploy
 headlamp-deploy: ## Deploy headlamp+plugin on a running cluster, using helm
 	@echo "### Deploying headlamp+plugin"
 	helm repo add headlamp https://kubernetes-sigs.github.io/headlamp/
 	helm upgrade --install headlamp headlamp/headlamp --set pluginsManager.enabled=true -n kube-system
 	kubectl patch -n kube-system deployment headlamp --type strategic --patch '{"spec": {"template": {"spec": {"volumes": [{"name": "plugins-dir","emptyDir": null,"image": {"reference": "${HEADLAMP_IMAGE}:${HEADLAMP_TAG}", "pullPolicy": "Always"}}]}}}}'
-# 	kubectl patch -n kube-system deployment headlamp --patch-file ./contrib/headlamp/init-container-patch.yaml
-# 	kubectl patch -n kube-system deployment headlamp --type strategic --patch '{"spec": {"template": {"spec": {"initContainers": [{"name": "init-netobserv-plugin","image": "${HEADLAMP_IMAGE}:${HEADLAMP_TAG}"}]}}}}'
-#	kubectl set env -n kube-system deployment headlamp -c "init-netobserv-plugin" ?=?
+	@echo "=> You can now run 'make headlamp-expose'"
 
 .PHONY: headlamp-undeploy
 headlamp-undeploy: ## Undeploy headlamp

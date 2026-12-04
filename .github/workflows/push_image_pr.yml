@@ -12,6 +12,7 @@ env:
   WF_REGISTRY: quay.io/netobserv
   WF_IMAGE: network-observability-console-plugin
   WF_IMAGE_SA: network-observability-standalone-frontend
+  WF_IMAGE_HL: netobserv-headlamp-plugin
 
 jobs:
   extract-data:
@@ -27,6 +28,7 @@ jobs:
       short_sha: ${{ steps.extract.outputs.short_sha }}
       main_image: ${{ steps.extract.outputs.main_image }}
       sa_image: ${{ steps.extract.outputs.sa_image }}
+      hl_image: ${{ steps.extract.outputs.hl_image }}
     steps:
       - name: extract PR data
         id: extract
@@ -51,6 +53,7 @@ jobs:
           echo "pr_id=$(echo ${pr_json} | jq '.[0].number')" >> $GITHUB_OUTPUT
           echo "main_image=${WF_REGISTRY}/${WF_IMAGE}:${head_sha::8}" >> $GITHUB_OUTPUT
           echo "sa_image=${WF_REGISTRY}/${WF_IMAGE_SA}:${head_sha::8}" >> $GITHUB_OUTPUT
+          echo "hl_image=${WF_REGISTRY}/${WF_IMAGE_HL}:${head_sha::8}" >> $GITHUB_OUTPUT
   push:
     needs: extract-data
     name: push PR image
@@ -66,11 +69,14 @@ jobs:
         env:
           MAIN_IMAGE: ${{ needs.extract-data.outputs.main_image }}
           SA_IMAGE: ${{ needs.extract-data.outputs.sa_image }}
+          HL_IMAGE: ${{ needs.extract-data.outputs.hl_image }}
         run: |
           docker load --input ./image.tar
           docker load --input ./image-standalone.tar
+          docker load --input ./image-headlamp.tar
           docker image tag ${WF_REGISTRY}/${WF_IMAGE}:tmp $MAIN_IMAGE
           docker image tag ${WF_REGISTRY}/${WF_IMAGE_SA}:tmp $SA_IMAGE
+          docker image tag ${WF_REGISTRY}/${WF_IMAGE_HL}:tmp $HL_IMAGE
       - name: docker login to quay.io
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -81,9 +87,11 @@ jobs:
         env:
           MAIN_IMAGE: ${{ needs.extract-data.outputs.main_image }}
           SA_IMAGE: ${{ needs.extract-data.outputs.sa_image }}
+          HL_IMAGE: ${{ needs.extract-data.outputs.hl_image }}
         run: |
           DOCKER_BUILDKIT=1 docker push "$MAIN_IMAGE"
           DOCKER_BUILDKIT=1 docker push "$SA_IMAGE"
+          DOCKER_BUILDKIT=1 docker push "$HL_IMAGE"
   comment:
     permissions:
       pull-requests: write
@@ -95,6 +103,7 @@ jobs:
         env:
           MAIN_IMAGE: ${{ needs.extract-data.outputs.main_image }}
           SA_IMAGE: ${{ needs.extract-data.outputs.sa_image }}
+          HL_IMAGE: ${{ needs.extract-data.outputs.hl_image }}
           SHORT_SHA: ${{ needs.extract-data.outputs.short_sha }}
           PR_ID: ${{ needs.extract-data.outputs.pr_id }}
         with:
@@ -102,6 +111,7 @@ jobs:
           script: |
             const mainImage = process.env.MAIN_IMAGE;
             const saImage = process.env.SA_IMAGE;
+            const hlImage = process.env.HL_IMAGE;
             const shortSHA = process.env.SHORT_SHA;
             github.rest.issues.createComment({
               issue_number: parseInt(process.env.PR_ID, 10),
@@ -111,6 +121,7 @@ jobs:
             \`\`\`bash
             ${mainImage}
             ${saImage}
+            ${hlImage}
             \`\`\`
 
             They will expire in two weeks.
@@ -123,6 +134,11 @@ jobs:
             Or for standalone:
             \`\`\`bash
             IMAGE_ORG=netobserv VERSION=${shortSHA} make set-standalone-console-image
+            \`\`\`
+
+            For headlamp, from the web console repo:
+            \`\`\`bash
+            IMAGE_ORG=netobserv VERSION=${shortSHA} make headlamp-deploy
             \`\`\`
             `
             })

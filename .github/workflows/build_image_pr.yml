@@ -24,6 +24,8 @@ jobs:
         run: OCI_BUILD_OPTS="--label quay.expires-after=2w" IMAGE_ORG=${WF_ORG} VERSION=tmp CLEAN_BUILD=1 make tar-image
       - name: build and save standalone image
         run: OCI_BUILD_OPTS="--label quay.expires-after=2w" IMAGE_ORG=${WF_ORG} VERSION=tmp CLEAN_BUILD=1 STANDALONE=true make tar-image
+      - name: build and save headlamp plugin image
+        run: OCI_BUILD_OPTS="--label quay.expires-after=2w" IMAGE_ORG=${WF_ORG} VERSION=tmp make headlamp-plugin-image-tar
       - name: upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
