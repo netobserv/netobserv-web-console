@@ -13,6 +13,8 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/web"
+    allow:
+      - dependency-type: "direct"
     schedule:
       interval: "weekly"
     groups:
@@ -67,6 +69,8 @@ updates:
   - package-ecosystem: "npm"
     directory: "/web"
     target-branch: "main-pf5"
+    allow:
+      - dependency-type: "direct"
     schedule:
       interval: "monthly"
     groups:
