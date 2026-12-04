@@ -77,7 +77,7 @@ export const EditorToggle: FC<EditorToggleProps> = ({
       <FlexItem id="editor-content-container" flex={{ default: 'flex_1' }}>
         {type === EditorType.CUSTOM ? customChild : yamlChild}
       </FlexItem>
-      {(type === EditorType.CUSTOM || ContextSingleton.isStandalone()) && (
+      {(type === EditorType.CUSTOM || !ContextSingleton.isOpenShiftPlugin()) && (
         <FlexItem id="editor-toggle-footer" style={{ paddingBottom: '30px' }}>
           {updated && (
             <Alert isInline className="co-alert" variant="info" title={t('This object has been updated.')}>

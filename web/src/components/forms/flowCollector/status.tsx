@@ -14,7 +14,8 @@ import {
   Tooltip
 } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
-import { flowCollectorPath, netflowTrafficPath, useNavigate } from '../../../utils/url';
+import { ContextSingleton } from '../../../utils/context';
+import { flowCollectorPath, useNavigate } from '../../../utils/url';
 import FlowCollectorStatusIndicator from '../../status/flowcollector-status-indicator';
 import '../forms.css';
 import { Pipeline } from '../pipeline';
@@ -171,7 +172,7 @@ export const FlowCollectorStatus: FC<FlowCollectorStatusProps> = () => {
                             data-test-id="open-network-traffic"
                             variant="link"
                             isAriaDisabled={!showTrafficButton}
-                            onClick={() => showTrafficButton && navigate(netflowTrafficPath())}
+                            onClick={() => showTrafficButton && ContextSingleton.ifUrl('network-traffic', navigate)}
                           >
                             {t('Open Network Traffic page')}
                           </Button>

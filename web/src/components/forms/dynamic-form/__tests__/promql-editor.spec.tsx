@@ -44,19 +44,19 @@ describe('PromQLEditor', () => {
   });
 
   it('shows Run query in plugin mode', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(false);
+    jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(true);
     const { container } = render(<PromQLEditor id="promql-editor" value="up" onChange={jest.fn()} />);
     expect(container.querySelector('[data-test="promql-editor-run-query"]')).toBeTruthy();
   });
 
   it('hides Run query in standalone mode', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(true);
+    jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(false);
     const { container } = render(<PromQLEditor id="promql-editor" value="up" onChange={jest.fn()} />);
     expect(container.querySelector('[data-test="promql-editor-run-query"]')).toBeNull();
   });
 
   it('inserts a snippet into the editor value', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(true);
+    jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(false);
     const onChange = jest.fn();
     const { container, getByText } = render(<PromQLEditor id="promql-editor" value="" onChange={onChange} />);
     fireEvent.click(container.querySelector('[data-test="promql-editor-snippets-toggle"]') as HTMLElement);
@@ -66,7 +66,7 @@ describe('PromQLEditor', () => {
   });
 
   it('disables snippet dropdown in read-only mode', () => {
-    jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(true);
+    jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(false);
     const { container } = render(<PromQLEditor id="promql-editor" value="up" onChange={jest.fn()} isReadOnly />);
     const toggle = container.querySelector('[data-test="promql-editor-snippets-toggle"]') as HTMLButtonElement;
     expect(toggle).toBeTruthy();

@@ -1,9 +1,9 @@
 import i18n from 'i18next';
 import httpBackend from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
-import { getLanguage } from '../utils/language';
+import { getLanguage } from './language';
 
-export const initI18N = () => {
+export const initI18N = (loadPath: string, useSuspense: boolean) => {
   //init standalone i18n translations
   return (
     i18n
@@ -15,9 +15,7 @@ export const initI18N = () => {
       // init i18next
       // for all options read: https://www.i18next.com/overview/configuration-options
       .init({
-        backend: {
-          loadPath: '/locales/{{lng}}/{{ns}}.json'
-        },
+        backend: { loadPath },
         lng: getLanguage(),
         fallbackLng: 'en',
         load: 'languageOnly',
@@ -28,7 +26,7 @@ export const initI18N = () => {
         nsSeparator: '~',
         keySeparator: false,
         react: {
-          useSuspense: true,
+          useSuspense,
           transSupportBasicHtmlNodes: true // allow <br/> and simple html elements in translations
         },
         saveMissing: true,

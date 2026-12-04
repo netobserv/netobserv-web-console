@@ -129,7 +129,7 @@ describe('HealthGlobal', () => {
   modes.forEach(({ name, standalone }) => {
     describe(`${name} mode`, () => {
       beforeEach(() => {
-        jest.spyOn(ContextSingleton, 'isStandalone').mockReturnValue(standalone);
+        jest.spyOn(ContextSingleton, 'isOpenShiftPlugin').mockReturnValue(!standalone);
       });
 
       it('toggles each severity filter with aria-pressed and filtered row counts', async () => {

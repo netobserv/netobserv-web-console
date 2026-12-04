@@ -16,6 +16,7 @@ env:
   WF_REGISTRY_NAME: quay.io
   WF_IMAGE_NAME: quay.io/netobserv/network-observability-console-plugin
   WF_STANDALONE_IMAGE_NAME: quay.io/netobserv/network-observability-standalone-frontend
+  WF_HEADLAMP_IMAGE_NAME: quay.io/netobserv/netobserv-headlamp-plugin
 
 jobs:
   push-image:
@@ -57,6 +58,10 @@ jobs:
         run: |
           MULTIARCH_TARGETS="${WF_MULTIARCH_TARGETS}" IMAGE_ORG=${WF_ORG} VERSION=${tag} CLEAN_BUILD=1 STANDALONE=true make images
 
+      - name: build and push headlamp plugin image
+        run: |
+          IMAGE_ORG=${WF_ORG} VERSION=${tag} make headlamp-plugin-image
+
       - name: capture image digest
         id: image_digest
         run: |
@@ -70,6 +75,11 @@ jobs:
             --format '{{json .Manifest.Digest}}' | tr -d '"')
           echo "digest_standalone=$digest_standalone" >> "$GITHUB_ENV"
           echo "${WF_STANDALONE_IMAGE_NAME}@$digest_standalone" >> ./release-assets/images
+
+          digest_headlamp=$(docker buildx imagetools inspect ${WF_HEADLAMP_IMAGE_NAME}:${tag} \
+            --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "digest_headlamp=$digest_headlamp" >> "$GITHUB_ENV"
+          echo "${WF_HEADLAMP_IMAGE_NAME}@$digest_headlamp" >> ./release-assets/images
 
       - name: cosign-installer
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
@@ -88,6 +98,12 @@ jobs:
             --certificate-identity=https://github.com/netobserv/netobserv-web-console/.github/workflows/release.yml@refs/tags/${tag} \
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com
 
+          cosign sign --yes ${WF_HEADLAMP_IMAGE_NAME}@${digest_headlamp}
+
+          cosign verify ${WF_HEADLAMP_IMAGE_NAME}@${digest_headlamp} \
+            --certificate-identity=https://github.com/netobserv/netobserv-web-console/.github/workflows/release.yml@refs/tags/${tag} \
+            --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+
       - name: Attest Provenance attestations
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
@@ -100,6 +116,13 @@ jobs:
         with:
           subject-name: ${{ env.WF_STANDALONE_IMAGE_NAME }}
           subject-digest: ${{ env.digest_standalone }}
+          push-to-registry: true
+
+      - name: Attest Provenance attestations (headlamp plugin)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ env.WF_HEADLAMP_IMAGE_NAME }}
+          subject-digest: ${{ env.digest_headlamp }}
           push-to-registry: true
 
       - name: Generate SBOM
@@ -116,6 +139,13 @@ jobs:
           format: 'spdx-json'
           output-file: './release-assets/sbom-standalone.spdx.json'
 
+      - name: Generate SBOM (headlamp plugin)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.WF_HEADLAMP_IMAGE_NAME }}@${{ env.digest_headlamp }}
+          format: 'spdx-json'
+          output-file: './release-assets/sbom-headlamp-plugin.spdx.json'
+
       - name: Attest SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
@@ -130,6 +160,14 @@ jobs:
           subject-name: ${{ env.WF_STANDALONE_IMAGE_NAME }}
           subject-digest: ${{ env.digest_standalone }}
           sbom-path: './release-assets/sbom-standalone.spdx.json'
+          push-to-registry: true
+
+      - name: Attest SBOM (headlamp plugin)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ env.WF_HEADLAMP_IMAGE_NAME }}
+          subject-digest: ${{ env.digest_headlamp }}
+          sbom-path: './release-assets/sbom-headlamp-plugin.spdx.json'
           push-to-registry: true
 
       - name: create draft release and upload binaries

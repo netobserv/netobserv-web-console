@@ -1,6 +1,11 @@
+import { ContextSingleton } from '../context';
 import { flowCollectorPath, getFlowCollectorResourceName, isFlowCollectorCreatePath } from '../url';
 
 describe('isFlowCollectorCreatePath', () => {
+  beforeAll(() => {
+    ContextSingleton.init('openshift-console-plugin');
+  });
+
   it('should recognize ~new and setup as create routes', () => {
     expect(isFlowCollectorCreatePath(flowCollectorPath('new'))).toBe(true);
     expect(isFlowCollectorCreatePath(flowCollectorPath('setup'))).toBe(true);
@@ -13,6 +18,10 @@ describe('isFlowCollectorCreatePath', () => {
 });
 
 describe('getFlowCollectorResourceName', () => {
+  beforeAll(() => {
+    ContextSingleton.init('openshift-console-plugin');
+  });
+
   it('should return undefined on create routes', () => {
     expect(getFlowCollectorResourceName(flowCollectorPath('new'))).toBeUndefined();
     expect(getFlowCollectorResourceName(flowCollectorPath('setup'))).toBeUndefined();

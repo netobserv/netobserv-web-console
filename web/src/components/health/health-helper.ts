@@ -457,16 +457,15 @@ export const getLinks = (
     name: l.name,
     url: substituteLabelsInUrl(l.url, item.labels)
   }));
+  const inspectItem =
+    item.state === 'recording'
+      ? { name: t('Inspect metric'), url: getRecordingRuleMetricLink(item, name) }
+      : { name: t('Inspect alert'), url: getAlertLink(item) };
+  const trafficLink = { name: t('Inspect network traffic'), url: getTrafficLink(kind, item, name, namespace, k8sKind) };
   return [
     ...(item.runbookUrl ? [{ name: t('View runbook'), url: item.runbookUrl }] : []),
-    ...(ContextSingleton.isStandalone()
-      ? []
-      : [
-          item.state === 'recording'
-            ? { name: t('Inspect metric'), url: getRecordingRuleMetricLink(item, name) }
-            : { name: t('Inspect alert'), url: getAlertLink(item) }
-        ]),
-    { name: t('Inspect network traffic'), url: getTrafficLink(kind, item, name, namespace, k8sKind) },
+    ...(inspectItem.url ? [inspectItem] : []),
+    ...(trafficLink.url ? [trafficLink] : []),
     ...customLinks
   ];
 };
@@ -486,12 +485,12 @@ const getAlertLink = (item: HealthItem): string | undefined => {
     Object.keys(item.labels).forEach(k => {
       labels.push(k + '=' + item.labels[k]);
     });
-    return `/monitoring/alerts/${item.ruleID}?${labels.join('&')}`;
+    return ContextSingleton.getUrl('monitoring-alerts', `/${item.ruleID}?${labels.join('&')}`);
   }
   return undefined;
 };
 
-const getRecordingRuleMetricLink = (item: HealthItem, resourceName?: string): string => {
+const getRecordingRuleMetricLink = (item: HealthItem, resourceName?: string): string | undefined => {
   let query = item.ruleName;
 
   // Filter by namespace or node if available
@@ -513,7 +512,7 @@ const getTrafficLink = (
   name: string,
   namespace?: string,
   k8sKind?: string
-): string => {
+): string | undefined => {
   const filters: string[] = [];
   let params = '';
   const side = item.metadata.trafficLink?.filterDestination ? 'dst' : 'src';
@@ -539,8 +538,7 @@ const getTrafficLink = (
   if (item.metadata.trafficLink?.extraFilter) {
     filters.push(item.metadata.trafficLink.extraFilter);
   }
-  const root = ContextSingleton.isStandalone() ? '/console-netflow-traffic' : '/netflow-traffic';
-  return `${root}?filters=${encodeURIComponent(filters.join(';'))}${params}`;
+  return ContextSingleton.getUrl('network-traffic', `?filters=${encodeURIComponent(filters.join(';'))}${params}`);
 };
 
 const criticalWeight = 1;

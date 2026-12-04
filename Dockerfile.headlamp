@@ -1,0 +1,15 @@
+FROM docker.io/library/node:24-alpine AS web-builder
+
+USER node
+WORKDIR /opt/app-root
+
+COPY --chown=node web/package-lock.json package-lock.json
+COPY --chown=node web/package.json package.json
+RUN CYPRESS_INSTALL_BINARY=0 npm --legacy-peer-deps ci
+
+COPY --chown=node web/ ./
+RUN npm run headlamp:build
+
+FROM scratch
+COPY --from=web-builder /opt/app-root/dist /netobserv-plugin
+COPY --from=web-builder /opt/app-root/package.json /netobserv-plugin/package.json

@@ -22,5 +22,11 @@
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "src/index.tsx",
+    "src/index.headlamp.tsx",
+    "src/headlamp-plugin.d.ts",
+    "src/utils/url.headlamp.ts"
   ]
 }

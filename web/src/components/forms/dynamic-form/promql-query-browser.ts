@@ -1,3 +1,5 @@
+import { ContextSingleton } from '../../../utils/context';
+
 /**
  * Infer OpenShift Metrics query-browser `units` from PromQL shape.
  * Order matters: percentage ratios can mention byte/packet metrics and must win.
@@ -29,7 +31,7 @@ export const inferMonitoringQueryUnits = (query: string): string | undefined => 
 /**
  * OpenShift Console Metrics → Observe → Metrics (query browser) deep link.
  */
-export const buildMonitoringQueryBrowserPath = (query: string): string => {
+export const buildMonitoringQueryBrowserPath = (query: string): string | undefined => {
   const trimmed = query.trim();
   const params = new URLSearchParams();
   const units = inferMonitoringQueryUnits(trimmed);
@@ -37,5 +39,5 @@ export const buildMonitoringQueryBrowserPath = (query: string): string => {
     params.set('units', units);
   }
   params.set('query0', trimmed);
-  return `/monitoring/query-browser?${params.toString()}`;
+  return ContextSingleton.getUrl('monitoring-query', `?${params.toString()}`);
 };

@@ -74,7 +74,14 @@ Both options will start the standalone console server on http://localhost:9001/.
 
 Note: this will provide a single page showing the main Netflow Traffic and Network Health pages. However, the OpenShift Console integration goes further, by providing more views directly integrated in other pages. These views obviously cannot be rendered without the OpenShift Console.
 
-### Console plugin
+### Plugins
+
+The web console can be deployed as a plugin for:
+
+- The OpenShift Console
+- Headlamp
+
+#### OpenShift Console plugin
 
 Plugin can be served locally using the following command:
 
@@ -98,6 +105,27 @@ CONSOLE=/path/to/console make bridge
 Then open http://localhost:9000/.
 
 If you have troubles trying to run the console, refer to their doc: https://github.com/openshift/console/#openshift-no-authentication.
+
+#### Headlamp plugin
+
+The console can also run as a [Headlamp](https://headlamp.dev/) plugin.
+
+Deploy headlamp+plugin in-cluster:
+
+```bash
+IMAGE_ORG=netobserv make headlamp-deploy
+make headlamp-expose
+```
+
+To build and push the plugin image:
+
+```bash
+IMAGE_ORG=quay_user make headlamp-plugin-image
+
+# then redeploy
+IMAGE_ORG=quay_user make headlamp-deploy
+make headlamp-expose
+```
 
 #### Loki in dev mode
 

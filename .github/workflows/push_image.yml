@@ -47,6 +47,9 @@ jobs:
       - name: build and push manifest with images for standalone build
         run: |
           MULTIARCH_TARGETS="${WF_MULTIARCH_TARGETS}" IMAGE_ORG=${WF_ORG} VERSION=${WF_VERSION} CLEAN_BUILD=1 STANDALONE=true make images
+      - name: build and push the headlamp plugin
+        run: |
+          IMAGE_ORG=${WF_ORG} VERSION=${WF_VERSION} make headlamp-plugin-image
 
   codecov-back:
     name: Codecov backend upload
@@ -84,7 +87,7 @@ jobs:
     - name: set up node.js
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v6
       with:
-        node-version: 22
+        node-version: 24
     - name: checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       with:
