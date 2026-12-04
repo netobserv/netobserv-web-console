@@ -54,7 +54,7 @@ const urlMapping: Record<UrlKey, Partial<Record<RunAs, string>>> = {
     standalone: '/assets',
     mock: '/assets',
     'openshift-console-plugin': '/api/plugins/netobserv-plugin/assets',
-    'headlamp-plugin': '/assets'
+    'headlamp-plugin': '/plugins/netobserv-plugin/assets'
   },
   'monitoring-dashboards': {
     'openshift-console-plugin': '/monitoring/dashboards'
@@ -70,12 +70,12 @@ const urlMapping: Record<UrlKey, Partial<Record<RunAs, string>>> = {
 export class ContextSingleton {
   private static instance: ContextSingleton;
   private runningAs: RunAs;
-  private host: string;
+  private proxyBaseUrl: string;
   private forcedNamespace?: string;
   private scopes: ScopeConfigDef[] = [];
 
   private constructor() {
-    this.host = '';
+    this.proxyBaseUrl = '';
     this.runningAs = 'standalone';
   }
 
@@ -86,14 +86,14 @@ export class ContextSingleton {
     return ContextSingleton.instance;
   }
 
-  public static init(runAs: RunAs, host?: string) {
+  public static init(runAs: RunAs, proxyBaseUrl?: string) {
     const instance = ContextSingleton.getInstance();
     instance.runningAs = runAs;
-    instance.host = '';
-    if (host) {
-      instance.host = host;
+    instance.proxyBaseUrl = '';
+    if (proxyBaseUrl) {
+      instance.proxyBaseUrl = proxyBaseUrl;
     } else if (runAs === 'openshift-console-plugin') {
-      instance.host = '/api/proxy/plugin/netobserv-plugin/backend';
+      instance.proxyBaseUrl = '/api/proxy/plugin/netobserv-plugin/backend';
     }
   }
 
@@ -123,8 +123,13 @@ export class ContextSingleton {
     return ContextSingleton.getInstance().runningAs === 'mock';
   }
 
-  public static getHost() {
-    return ContextSingleton.getInstance().host;
+  public static getBaseUrl(isPromProxy: boolean = false) {
+    const instance = ContextSingleton.getInstance();
+    if (isPromProxy && instance.runningAs === 'openshift-console-plugin') {
+      // This is proxied by the console itself, not our backend
+      return '';
+    }
+    return ContextSingleton.getInstance().proxyBaseUrl;
   }
 
   public static getForcedNamespace() {

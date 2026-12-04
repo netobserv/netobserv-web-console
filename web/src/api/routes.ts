@@ -20,7 +20,7 @@ import {
 } from './query-response';
 
 export const getFlowRecords = (params: FlowQuery): Promise<RecordsResult> => {
-  return axios.get(ContextSingleton.getHost() + '/api/loki/flow/records', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/loki/flow/records', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -33,7 +33,7 @@ export const getFlowRecords = (params: FlowQuery): Promise<RecordsResult> => {
 };
 
 export const getAlerts = (match?: string): Promise<AlertsResult> => {
-  let url = `${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=alert`;
+  let url = `${ContextSingleton.getBaseUrl(true)}/api/prometheus/api/v1/rules?type=alert`;
   if (match !== undefined) {
     url += `&${encodeURIComponent('match[]')}=${encodeURIComponent('{' + match + '}')}`;
   }
@@ -55,7 +55,7 @@ export const getAlertsByRuleGroup = (ruleGroups: string | readonly string[]): Pr
   const groups = Array.isArray(ruleGroups) ? ruleGroups : [ruleGroups];
   const groupKeyEnc = encodeURIComponent('rule_group[]');
   const query = groups.map(g => `${groupKeyEnc}=${encodeURIComponent(g)}`).join('&');
-  const url = `${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=alert&${query}`;
+  const url = `${ContextSingleton.getBaseUrl(true)}/api/prometheus/api/v1/rules?type=alert&${query}`;
   return axios.get(url).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
@@ -68,7 +68,7 @@ export const getAlertsByRuleGroup = (ruleGroups: string | readonly string[]): Pr
 // (e.g. by alertname only) can still suppress OVN alerts whose prometheus label lives on
 // PrometheusRule metadata rather than on the alert itself, so we fetch all active silences.
 export const getAllSilencedAlerts = (): Promise<SilencedAlert[]> => {
-  return axios.get(`${ContextSingleton.getHost()}/api/alertmanager/api/v2/silences`).then(r => {
+  return axios.get(`${ContextSingleton.getBaseUrl(true)}/api/alertmanager/api/v2/silences`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -77,7 +77,7 @@ export const getAllSilencedAlerts = (): Promise<SilencedAlert[]> => {
 };
 
 export const getSilencedAlerts = (match: string): Promise<SilencedAlert[]> => {
-  return axios.get(`${ContextSingleton.getHost()}/api/alertmanager/api/v2/silences?filter=${match}`).then(r => {
+  return axios.get(`${ContextSingleton.getBaseUrl(true)}/api/alertmanager/api/v2/silences?filter=${match}`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -89,7 +89,7 @@ export const getRecordingRules = (match: string): Promise<AlertsResult> => {
   const matchKeyEnc = encodeURIComponent('match[]');
   const matchValEnc = encodeURIComponent('{' + match + '}');
   return axios
-    .get(`${ContextSingleton.getHost()}/api/prometheus/api/v1/rules?type=record&${matchKeyEnc}=${matchValEnc}`)
+    .get(`${ContextSingleton.getBaseUrl(true)}/api/prometheus/api/v1/rules?type=record&${matchKeyEnc}=${matchValEnc}`)
     .then(r => {
       if (r.status >= 400) {
         throw new Error(`${r.statusText} [code=${r.status}]`);
@@ -100,7 +100,7 @@ export const getRecordingRules = (match: string): Promise<AlertsResult> => {
 
 export const queryPrometheusMetric = (query: string): Promise<unknown> => {
   const queryEnc = encodeURIComponent(query);
-  return axios.get(`${ContextSingleton.getHost()}/api/prometheus/api/v1/query?query=${queryEnc}`).then(r => {
+  return axios.get(`${ContextSingleton.getBaseUrl(true)}/api/prometheus/api/v1/query?query=${queryEnc}`).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -111,18 +111,18 @@ export const queryPrometheusMetric = (query: string): Promise<unknown> => {
 export const getExportFlowsURL = (q: StructuredFlowQuery, columns?: string[]): string => {
   const params = structuredToRawQuery(q);
   const exportQuery = buildExportQuery(params, columns);
-  return `${ContextSingleton.getHost()}/api/loki/export?${exportQuery}`;
+  return `${ContextSingleton.getBaseUrl()}/api/loki/export?${exportQuery}`;
 };
 
 export const getRole = (): Promise<string> => {
-  return axios.get(ContextSingleton.getHost() + '/role').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/role').then(r => {
     return r.data;
   });
 };
 
 export const getStatus = (tenant?: string): Promise<Status> => {
   const params = { tenant: tenant };
-  return axios.get(ContextSingleton.getHost() + '/api/status', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/status', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -132,7 +132,7 @@ export const getStatus = (tenant?: string): Promise<Status> => {
 
 export const getClusters = (tenant?: string): Promise<string[]> => {
   const params = { tenant: tenant };
-  return axios.get(ContextSingleton.getHost() + '/api/resources/clusters', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/resources/clusters', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -142,7 +142,7 @@ export const getClusters = (tenant?: string): Promise<string[]> => {
 
 export const getUDNs = (tenant?: string): Promise<string[]> => {
   const params = { tenant: tenant };
-  return axios.get(ContextSingleton.getHost() + '/api/resources/udns', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/resources/udns', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -152,7 +152,7 @@ export const getUDNs = (tenant?: string): Promise<string[]> => {
 
 export const getZones = (tenant?: string): Promise<string[]> => {
   const params = { tenant: tenant };
-  return axios.get(ContextSingleton.getHost() + '/api/resources/zones', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/resources/zones', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -162,7 +162,7 @@ export const getZones = (tenant?: string): Promise<string[]> => {
 
 export const getNamespaces = (tenant?: string): Promise<string[]> => {
   const params = { tenant: tenant };
-  return axios.get(ContextSingleton.getHost() + '/api/resources/namespaces', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/resources/namespaces', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -172,7 +172,7 @@ export const getNamespaces = (tenant?: string): Promise<string[]> => {
 
 export const getResources = (namespace: string, kind: string, tenant?: string): Promise<string[]> => {
   const params = { tenant, namespace, kind };
-  return axios.get(ContextSingleton.getHost() + '/api/resources/names', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/resources/names', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -181,7 +181,7 @@ export const getResources = (namespace: string, kind: string, tenant?: string): 
 };
 
 export const getK8SUDNIds = (): Promise<string[]> => {
-  return axios.get(ContextSingleton.getHost() + '/api/k8s/resources/udnIds').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/k8s/resources/udnIds').then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -193,7 +193,7 @@ export const getK8SUDNIds = (): Promise<string[]> => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getFlowCollector = (): Promise<any> => {
   return axios
-    .get(ContextSingleton.getHost() + '/api/resources/flowcollector', {})
+    .get(ContextSingleton.getBaseUrl() + '/api/resources/flowcollector', {})
     .then(r => r.data)
     .catch(err => {
       if (err.response?.data?.message) {
@@ -237,7 +237,7 @@ const getFlowMetricsGeneric = <T>(
   params: FlowQuery,
   mapper: (raw: AggregatedQueryResponse) => T
 ): Promise<{ metrics: T; stats: Stats }> => {
-  return axios.get(ContextSingleton.getHost() + '/api/flow/metrics', { params }).then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/flow/metrics', { params }).then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -247,7 +247,7 @@ const getFlowMetricsGeneric = <T>(
 };
 
 export const getConfig = (): Promise<Config> => {
-  return axios.get(ContextSingleton.getHost() + '/api/frontend-config').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/frontend-config').then(r => {
     if (r.status >= 400) {
       throw Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -286,7 +286,7 @@ export const getConfig = (): Promise<Config> => {
 };
 
 export const getLokiReady = (): Promise<string> => {
-  return axios.get(ContextSingleton.getHost() + '/api/loki/ready').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/loki/ready').then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -295,7 +295,7 @@ export const getLokiReady = (): Promise<string> => {
 };
 
 export const getLokiMetrics = (): Promise<string> => {
-  return axios.get(ContextSingleton.getHost() + '/api/loki/metrics').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/loki/metrics').then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -304,7 +304,7 @@ export const getLokiMetrics = (): Promise<string> => {
 };
 
 export const getBuildInfo = (): Promise<unknown> => {
-  return axios.get(ContextSingleton.getHost() + '/api/loki/buildinfo').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/loki/buildinfo').then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }
@@ -313,7 +313,7 @@ export const getBuildInfo = (): Promise<unknown> => {
 };
 
 export const getLimits = (): Promise<unknown> => {
-  return axios.get(ContextSingleton.getHost() + '/api/loki/config/limits').then(r => {
+  return axios.get(ContextSingleton.getBaseUrl() + '/api/loki/config/limits').then(r => {
     if (r.status >= 400) {
       throw new Error(`${r.statusText} [code=${r.status}]`);
     }

@@ -5,7 +5,8 @@ describe('ContextSingleton', () => {
     ContextSingleton.init('standalone');
 
     // Empty host root
-    expect(ContextSingleton.getHost()).toEqual('');
+    expect(ContextSingleton.getBaseUrl()).toEqual('');
+    expect(ContextSingleton.getBaseUrl(true)).toEqual('');
 
     // URLs
     expect(ContextSingleton.getUrl('network-traffic')).toEqual('/console-netflow-traffic');
@@ -29,7 +30,8 @@ describe('ContextSingleton', () => {
     ContextSingleton.init('openshift-console-plugin');
 
     // Console plugin proxy
-    expect(ContextSingleton.getHost()).toEqual('/api/proxy/plugin/netobserv-plugin/backend');
+    expect(ContextSingleton.getBaseUrl()).toEqual('/api/proxy/plugin/netobserv-plugin/backend');
+    expect(ContextSingleton.getBaseUrl(true)).toEqual('');
 
     // URLs
     expect(ContextSingleton.getUrl('network-traffic')).toEqual('/netflow-traffic');
@@ -51,7 +53,8 @@ describe('ContextSingleton', () => {
     ContextSingleton.init('mock');
 
     // Empty host root
-    expect(ContextSingleton.getHost()).toEqual('');
+    expect(ContextSingleton.getBaseUrl()).toEqual('');
+    expect(ContextSingleton.getBaseUrl(true)).toEqual('');
 
     // URLs
     expect(ContextSingleton.getUrl('network-traffic')).toEqual('/console-netflow-traffic');
@@ -74,7 +77,8 @@ describe('ContextSingleton', () => {
     ContextSingleton.init('headlamp-plugin', 'somehost');
 
     // Empty host root
-    expect(ContextSingleton.getHost()).toEqual('somehost');
+    expect(ContextSingleton.getBaseUrl()).toEqual('somehost');
+    expect(ContextSingleton.getBaseUrl(true)).toEqual('somehost');
 
     // URLs
     expect(ContextSingleton.getUrl('network-traffic')).toEqual('/console-netflow-traffic');
