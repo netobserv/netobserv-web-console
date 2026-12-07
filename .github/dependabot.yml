@@ -1,12 +1,8 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Dependabot config
 version: 2
 updates:
-  - package-ecosystem: "gomod" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: "gomod"
+    directory: "/"
     schedule:
       interval: "weekly"
     groups:
@@ -17,6 +13,8 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/web"
+    allow:
+      - dependency-type: "direct"
     schedule:
       interval: "weekly"
     groups:
@@ -25,22 +23,28 @@ updates:
         patterns:
           - "cypress"
     ignore:
+      # OpenShift Console plugin: patch-only (must stay aligned)
       - dependency-name: "@openshift-console/dynamic-plugin-sdk"
-        update-types: ["version-update:semver-major"] # must stay aligned with openshift console
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@openshift/dynamic-plugin-sdk"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/patternfly"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-core"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-drag-drop"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-table"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-charts"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-router"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-router-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@patternfly/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "mobx"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Unrelated to Console, special-cased
       - dependency-name: "cypress"
         update-types: ["version-update:semver-major"] # breaking changes in cypress 16, such as removal of cy.exec
       - dependency-name: "port-numbers" # completely freeze port-numbers (v6 works well, is simple & stable, and pulls nothing; v7 is node-only; v8 has too frequent updates)
@@ -65,6 +69,8 @@ updates:
   - package-ecosystem: "npm"
     directory: "/web"
     target-branch: "main-pf5"
+    allow:
+      - dependency-type: "direct"
     schedule:
       interval: "monthly"
     groups:
@@ -73,25 +79,30 @@ updates:
         patterns:
           - "cypress"
     ignore:
+      # same as above, duplicated for main-pf5
       - dependency-name: "@openshift-console/dynamic-plugin-sdk"
-        update-types: ["version-update:semver-major"] # must stay aligned with openshift console
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@openshift/dynamic-plugin-sdk"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/patternfly"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-core"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-drag-drop"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-table"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
-      - dependency-name: "@patternfly/react-charts"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-router"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-router-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@patternfly/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "mobx"
-        update-types: ["version-update:semver-major"] # must stay aligned with plugin SDK
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "cypress"
-        update-types: ["version-update:semver-major"] # breaking changes in cypress 16, such as removal of cy.exec
-      - dependency-name: "port-numbers" # completely freeze port-numbers (v6 works well, is simple & stable, and pulls nothing; v7 is node-only; v8 has too frequent updates)
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "port-numbers"
 
   - package-ecosystem: "docker"
     directory: "/"

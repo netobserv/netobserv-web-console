@@ -68,19 +68,18 @@ export const filtersToString = (filters: Filter[], matchAny: boolean): string =>
   return encodeURIComponent(encoded.join(matchAny ? '|' : '&'));
 };
 
+const isMetricIn = (metricType: MetricType | undefined, metricTypes: MetricType[]): boolean => {
+  return metricType ? metricTypes.includes(metricType) : false;
+};
 export const isTimeMetric = (metricType: MetricType | undefined) => {
-  return ['DnsLatencyMs', 'TimeFlowRttNs'].includes(metricType || '');
+  return isMetricIn(metricType, ['DnsLatencyMs', 'TimeFlowRttNs']);
+};
+
+export const isVolumeMetric = (metricType: MetricType | undefined): boolean => {
+  return isMetricIn(metricType, ['Bytes', 'Packets', 'PktDropBytes', 'PktDropPackets']);
 };
 
 /** Volume metrics used for topology rate edges; TLS lock / cleartext hints apply only here (not DNS latency or RTT). */
 export const showTLSHints = (metricType: MetricType | undefined): boolean => {
-  if (!metricType) {
-    return false;
-  }
-  return (
-    metricType === 'Bytes' ||
-    metricType === 'Packets' ||
-    metricType === 'PktDropBytes' ||
-    metricType === 'PktDropPackets'
-  );
+  return isVolumeMetric(metricType);
 };
