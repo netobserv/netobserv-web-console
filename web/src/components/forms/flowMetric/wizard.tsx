@@ -38,7 +38,7 @@ export const FlowMetricWizard: FC<FlowMetricWizardProps> = props => {
       if (!schema) {
         return <></>;
       }
-      const filteredSchema = getFilteredUISchema(flowMetricUISchema, paths);
+      const filteredSchema = getFilteredUISchema(flowMetricUISchema, schema, paths);
       return (
         <DynamicForm
           formData={data}

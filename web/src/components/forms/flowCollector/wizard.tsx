@@ -82,7 +82,7 @@ export const FlowCollectorWizard: FC<FlowCollectorWizardProps> = props => {
       if (!schema) {
         return <></>;
       }
-      const filteredSchema = getFilteredUISchema(flowCollectorUISchema, paths);
+      const filteredSchema = getFilteredUISchema(flowCollectorUISchema, schema, paths);
       return (
         <DynamicForm
           formData={data}

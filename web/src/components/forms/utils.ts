@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { K8sResourceCondition, K8sResourceKind } from '@openshift-console/dynamic-plugin-sdk';
-import { UiSchema } from '@rjsf/utils';
+import { RJSFSchema, UiSchema } from '@rjsf/utils';
 import _ from 'lodash';
 import { ClusterServiceVersionKind } from './types';
 
@@ -148,11 +148,13 @@ export const setFlat = (obj: any) => {
   return obj;
 };
 
-export const getFilteredUISchema = (ui: UiSchema, paths: string[]) => {
+export const getFilteredUISchema = (ui: UiSchema, schema: RJSFSchema, paths: string[]) => {
   // clone provided ui schema to avoid altering original object
-  const clonedSchema = _.cloneDeep(ui);
+  const cloned = _.cloneDeep(ui);
+  // add any missing field
+  normalizeSchema(cloned, schema);
   // hide all the fields
-  const filteredUi = appendRecursive(clonedSchema, 'ui:widget', 'hidden');
+  const filteredUi = appendRecursive(cloned, 'ui:widget', 'hidden');
   // show expected ones
   paths.forEach((path: string) => {
     const keys = path.split('.');
@@ -168,6 +170,27 @@ export const getFilteredUISchema = (ui: UiSchema, paths: string[]) => {
   });
 
   return filteredUi;
+};
+
+// Normalize UI schema based on schema, adding any missing field
+const normalizeSchema = (uiNode: any, schemaNode: any) => {
+  if (!uiNode || typeof uiNode !== 'object') {
+    return;
+  }
+  const props = schemaNode?.properties;
+  if (props) {
+    const fields = Object.keys(props);
+    fields.forEach(f => {
+      if (uiNode[f] === undefined) {
+        uiNode[f] = { 'ui:widget': 'hidden' };
+      }
+    });
+  }
+  Object.keys(uiNode).forEach(key => {
+    if (!key.startsWith('ui:') && key !== 'items') {
+      normalizeSchema(uiNode[key], props?.[key]);
+    }
+  });
 };
 
 export const getUpdatedCR = (data: any, updatedData: any) => {
