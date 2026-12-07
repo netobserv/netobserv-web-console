@@ -182,7 +182,7 @@ const normalizeSchema = (uiNode: any, schemaNode: any) => {
     const fields = Object.keys(props);
     fields.forEach(f => {
       if (uiNode[f] === undefined) {
-        uiNode[f] = { 'ui:widget': 'hidden' };
+        uiNode[f] = {};
       }
     });
   }
