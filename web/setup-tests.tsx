@@ -59,8 +59,9 @@ jest.mock('react-router', () => ({
   }
 }));
 
-// Mock routes
+// Mock a few routes
 jest.mock('./src/api/routes', () => ({
+  ...jest.requireActual('./src/api/routes'),
   getPods: jest.fn(async () => ['ABCD']),
   getNamespaces: jest.fn(async () => ['EFGH']),
   getConfig: jest.fn(async () => ({ portNaming: { enable: true, portNames: new Map() } })),
