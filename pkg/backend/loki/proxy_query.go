@@ -11,7 +11,6 @@ import (
 
 const ProxyResultLimit = 1000
 const ProxyLookahead = 10 * time.Minute
-const proxyClockSkew = 2 * time.Second
 
 // ProxyQuery bounds a historical lookup by both reception time and request overlap.
 // Logs arrive at request completion; the lookahead is explicit and cannot prove absence.
@@ -45,7 +44,7 @@ func BuildProxyQuery(baseURL string, params url.Values, now time.Time, requireCl
 		return result, fmt.Errorf("invalid flow start time")
 	}
 	end, err := strconv.ParseInt(params.Get("endMs"), 10, 64)
-	if err != nil || start <= proxyClockSkew.Milliseconds() || end < start || end-start > (24*time.Hour).Milliseconds() || end > now.Add(proxyClockSkew).UnixMilli() {
+	if err != nil || start <= 0 || end < start || end-start > (24*time.Hour).Milliseconds() || end > now.UnixMilli() {
 		return result, fmt.Errorf("invalid flow interval (maximum 24 hours)")
 	}
 	cluster := params.Get("cluster")
@@ -56,13 +55,15 @@ func BuildProxyQuery(baseURL string, params url.Values, now time.Time, requireCl
 		return fmt.Sprintf("(SrcAddr=%q and SrcPort=%d and DstAddr=%q and DstPort=%d)", addresses[a], ports[a], addresses[b], ports[b])
 	}
 	query := `{app="netobserv-proxy",_RecordType="proxyRequest"} | json | __error__="" | ProxySchemaVersion=1 | Proto=6 | (` + tuple(0, 1) + " or " + tuple(1, 0) + ")"
-	query += fmt.Sprintf(" | ProxyStartMs<=%d and ProxyEndMs>=%d", end+proxyClockSkew.Milliseconds(), start-proxyClockSkew.Milliseconds())
+	query += fmt.Sprintf(" | ProxyStartMs<=%d and ProxyEndMs>=%d", end, start)
 	if cluster != "" {
 		query += fmt.Sprintf(" | K8S_ClusterName=%q", cluster)
 	}
 	// Reject numeric conversion errors produced by any preceding filter.
 	query += ` | __error__=""`
-	result.SearchStartMs = start - proxyClockSkew.Milliseconds()
+	// TimeReceived is stored with second precision. Include that whole second
+	// without widening the millisecond-precision request overlap above.
+	result.SearchStartMs = time.UnixMilli(start).Truncate(time.Second).UnixMilli()
 	coverageEnd := time.UnixMilli(end).Add(ProxyLookahead)
 	result.Pending = now.Before(coverageEnd)
 	if result.Pending {

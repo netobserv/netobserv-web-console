@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/netobserv/network-observability-console-plugin/pkg/httpclient/httpclienttest"
 	"github.com/netobserv/network-observability-console-plugin/pkg/backend/loki"
+	"github.com/netobserv/network-observability-console-plugin/pkg/httpclient/httpclienttest"
 	"github.com/netobserv/network-observability-console-plugin/pkg/model"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"

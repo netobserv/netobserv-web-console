@@ -8,9 +8,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/netobserv/network-observability-console-plugin/pkg/backend/loki"
 	"github.com/netobserv/network-observability-console-plugin/pkg/config"
 	"github.com/netobserv/network-observability-console-plugin/pkg/handler/apierrors"
-	"github.com/netobserv/network-observability-console-plugin/pkg/backend/loki"
 	"github.com/netobserv/network-observability-console-plugin/pkg/model"
 )
 
@@ -57,7 +57,7 @@ func (h *Handlers) GetProxyRecords(_ context.Context) func(http.ResponseWriter, 
 }
 
 func fetchProxyRecords(client loki.Client, query loki.ProxyQuery) (*ProxyResponse, int, error) {
-	qr, code, err := fetchLogQL(query.URL, client)
+	qr, code, err := client.Fetch(query.URL)
 	if err != nil {
 		return nil, code, err
 	}
