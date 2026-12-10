@@ -68,14 +68,9 @@ export const filtersToString = (filters: Filter[], matchAny: boolean): string =>
   return encodeURIComponent(encoded.join(matchAny ? '|' : '&'));
 };
 
-export const filterByHashId = (hashId: string): string => {
-  return encodeURIComponent(`_HashId="${hashId}"`);
-};
-
 const isMetricIn = (metricType: MetricType | undefined, metricTypes: MetricType[]): boolean => {
   return metricType ? metricTypes.includes(metricType) : false;
 };
-
 export const isTimeMetric = (metricType: MetricType | undefined) => {
   return isMetricIn(metricType, ['DnsLatencyMs', 'TimeFlowRttNs']);
 };
