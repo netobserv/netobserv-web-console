@@ -207,6 +207,7 @@ export const App: React.FunctionComponent<{ endUser?: boolean }> = ({ endUser })
             }
             return <Route path={`/console-${page.id}`} key={page.id} element={page.content} />;
           })}
+          <Route path="/console-flow-capture" element={<FlowCaptureList />} />
           <Route path="/console-flow-capture/~new" element={<FlowCaptureForm />} />
           <Route path="/console-flow-capture/namespace/:namespace/:name/edit" element={<FlowCaptureForm />} />
           <Route path="/console-flow-capture/namespace/:namespace/:name/yaml" element={<FlowCaptureForm />} />

@@ -55,7 +55,7 @@ const FlowCaptureFiltersEditor: React.FC<FlowCaptureFiltersProps> = ({
   const { t } = useTranslation('plugin__netobserv-plugin');
   const filters = (Array.isArray(value) ? value : []) as FlowCaptureFilter[];
   const isReadOnly = disabled || readonly;
-  const selectedField = (filter: FlowCaptureFilter) => fields.find(field => filter[field.key] !== undefined);
+  const selectedFields = (filter: FlowCaptureFilter) => fields.filter(field => filter[field.key] !== undefined);
   const update = (index: number, patch: Partial<FlowCaptureFilter>) => {
     const next = { ...filters[index], ...patch };
     Object.keys(next).forEach(key => {
@@ -69,12 +69,26 @@ const FlowCaptureFiltersEditor: React.FC<FlowCaptureFiltersProps> = ({
       id
     );
   };
+  const replaceField = (
+    index: number,
+    previousKey: keyof FlowCaptureFilter | undefined,
+    nextKey: keyof FlowCaptureFilter
+  ) => {
+    const replacement = { ...filters[index] };
+    if (previousKey) delete replacement[previousKey];
+    Object.assign(replacement, { [nextKey]: nextKey === 'pktDrops' ? false : '' });
+    onChange(
+      filters.map((filter, i) => (i === index ? replacement : filter)),
+      undefined,
+      id
+    );
+  };
 
   return (
     <div id={id} data-test={id} className="flowcapture-filters">
       {filters.map((filter, index) => {
-        const selected = selectedField(filter);
-        const selectedValue = selected ? filter[selected.key] : '';
+        const selected = selectedFields(filter);
+        const conditions = selected.length > 0 ? selected : [undefined];
         return (
           <div className="co-dynamic-form__array-field-group-item" key={`${id}-${index}`}>
             {index > 0 && <Divider className="co-divider" />}
@@ -96,83 +110,79 @@ const FlowCaptureFiltersEditor: React.FC<FlowCaptureFiltersProps> = ({
                 {t('Remove filter')}
               </Button>
             </div>
-            <div className="flowcapture-filter-row">
-              <FormSelect
-                aria-label={t('Filter field')}
-                isDisabled={isReadOnly}
-                value={selected?.key || ''}
-                data-test={`flowcapture-filter-field-${index}`}
-                onChange={(_event, next) => {
-                  const replacement: FlowCaptureFilter = { ...filters[index] };
-                  if (selected?.key) delete replacement[selected.key];
-                  if (next) {
-                    Object.assign(replacement, { [next]: next === 'pktDrops' ? false : '' });
-                  }
-                  onChange(
-                    filters.map((current, i) => (i === index ? replacement : current)),
-                    undefined,
-                    id
-                  );
-                }}
-              >
-                <FormSelectOption value="" label={t('Select a field')} />
-                {fields.map(field => (
-                  <FormSelectOption key={field.key} value={field.key} label={t(field.label)} />
-                ))}
-              </FormSelect>
-              {selected?.key === 'pktDrops' ? (
-                <Checkbox
-                  id={`${id}-filter-value-${index}`}
-                  aria-label={t('Filter value')}
-                  isDisabled={isReadOnly}
-                  isChecked={selectedValue === true}
-                  data-test={`flowcapture-filter-value-${index}`}
-                  onChange={(_event, checked) => update(index, { pktDrops: checked })}
-                />
-              ) : (
-                <TextInput
-                  aria-label={t('Filter value')}
-                  isDisabled={isReadOnly}
-                  value={String(selectedValue ?? '')}
-                  data-test={`flowcapture-filter-value-${index}`}
-                  onChange={(_event, next) => {
-                    if (selected) {
-                      const numericField = new Set<keyof FlowCaptureFilter>([
-                        'sourcePort',
-                        'destPort',
-                        'port',
-                        'icmpType',
-                        'icmpCode',
-                        'sampling'
-                      ]);
-                      const value = numericField.has(selected.key) ? Number(next) : next;
-                      update(index, { [selected.key]: value });
-                    }
-                  }}
-                />
-              )}
-              {selected && directionalFields.has(selected.key) ? (
-                <FormSelect
-                  aria-label={t('Filter direction')}
-                  isDisabled={isReadOnly}
-                  value={
-                    filter.direction === 'ingress'
-                      ? 'Ingress'
-                      : filter.direction === 'egress'
-                        ? 'Egress'
-                        : filter.direction || ''
-                  }
-                  data-test={`flowcapture-filter-direction-${index}`}
-                  onChange={(_event, next) => update(index, { direction: next || undefined })}
-                >
-                  <FormSelectOption value="" label={t('Any direction')} />
-                  <FormSelectOption value="Ingress" label={t('Ingress')} />
-                  <FormSelectOption value="Egress" label={t('Egress')} />
-                </FormSelect>
-              ) : (
-                <span className="flowcapture-filter-direction-placeholder" aria-hidden="true" />
-              )}
-            </div>
+            {conditions.map((field, conditionIndex) => {
+              const selectedValue = field ? filter[field.key] : '';
+              return (
+                <div className="flowcapture-filter-row" key={`${id}-${index}-${conditionIndex}`}>
+                  <FormSelect
+                    aria-label={t('Filter field')}
+                    isDisabled={isReadOnly}
+                    value={field?.key || ''}
+                    data-test={`flowcapture-filter-field-${index}-${conditionIndex}`}
+                    onChange={(_event, next) => {
+                      if (next) replaceField(index, field?.key, next as keyof FlowCaptureFilter);
+                    }}
+                  >
+                    <FormSelectOption value="" label={t('Select a field')} />
+                    {fields.map(option => (
+                      <FormSelectOption key={option.key} value={option.key} label={t(option.label)} />
+                    ))}
+                  </FormSelect>
+                  {field?.key === 'pktDrops' ? (
+                    <Checkbox
+                      id={`${id}-filter-value-${index}-${conditionIndex}`}
+                      aria-label={t('Filter value')}
+                      isDisabled={isReadOnly}
+                      isChecked={selectedValue === true}
+                      data-test={`flowcapture-filter-value-${index}-${conditionIndex}`}
+                      onChange={(_event, checked) => update(index, { pktDrops: checked })}
+                    />
+                  ) : (
+                    <TextInput
+                      aria-label={t('Filter value')}
+                      isDisabled={isReadOnly}
+                      value={String(selectedValue ?? '')}
+                      data-test={`flowcapture-filter-value-${index}-${conditionIndex}`}
+                      onChange={(_event, next) => {
+                        if (field) {
+                          const numericField = new Set<keyof FlowCaptureFilter>([
+                            'sourcePort',
+                            'destPort',
+                            'port',
+                            'icmpType',
+                            'icmpCode',
+                            'sampling'
+                          ]);
+                          const value = numericField.has(field.key) ? Number(next) : next;
+                          update(index, { [field.key]: value });
+                        }
+                      }}
+                    />
+                  )}
+                  {field && directionalFields.has(field.key) ? (
+                    <FormSelect
+                      aria-label={t('Filter direction')}
+                      isDisabled={isReadOnly}
+                      value={
+                        filter.direction === 'ingress'
+                          ? 'Ingress'
+                          : filter.direction === 'egress'
+                            ? 'Egress'
+                            : filter.direction || ''
+                      }
+                      data-test={`flowcapture-filter-direction-${index}-${conditionIndex}`}
+                      onChange={(_event, next) => update(index, { direction: next || undefined })}
+                    >
+                      <FormSelectOption value="" label={t('Any direction')} />
+                      <FormSelectOption value="Ingress" label={t('Ingress')} />
+                      <FormSelectOption value="Egress" label={t('Egress')} />
+                    </FormSelect>
+                  ) : (
+                    <span className="flowcapture-filter-direction-placeholder" aria-hidden="true" />
+                  )}
+                </div>
+              );
+            })}
           </div>
         );
       })}

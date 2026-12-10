@@ -98,6 +98,14 @@ const normalizeAddress = (address: string): string | undefined => {
   return `${cleaned}/${cleaned.includes(':') ? 128 : 32}`;
 };
 
+const hasUnrepresentableAddress = (filters: Filters): boolean =>
+  filters.list.some(
+    filter =>
+      ['address', 'src_address', 'dst_address'].includes(filter.def.id) &&
+      filter.compare === FilterCompare.equal &&
+      filter.values.some(value => !value.disabled && normalizeAddress(value.v) === undefined)
+  );
+
 const flowlogsQueryOperators = (expression: string): string => {
   let result = '';
   let quoted = false;
@@ -547,8 +555,10 @@ export const captureFromFilters = (filters: Filters): FlowCaptureResource => {
     spec: { outputType: 'flows', filters: [] }
   };
   const captureFilters = capture.spec!.filters!;
+  const hasUnrepresentableAddresses = hasUnrepresentableAddress(filters);
   const skipAgentFilters =
-    filters.match === 'any' && (hasMixedAgentAndPipelineFilters(filters) || hasUnsafeAgentAlternatives(filters));
+    hasUnrepresentableAddresses ||
+    (filters.match === 'any' && (hasMixedAgentAndPipelineFilters(filters) || hasUnsafeAgentAlternatives(filters)));
   const add = (
     filter: Filters['list'][number],
     key: keyof FlowCaptureFilter,
@@ -626,7 +636,8 @@ export const captureFromFilters = (filters: Filters): FlowCaptureResource => {
       }
     });
 
-  let forcePipelineQuery = filters.match === 'any' && hasUnsafeAgentAlternatives(filters);
+  let forcePipelineQuery =
+    hasUnrepresentableAddresses || (filters.match === 'any' && hasUnsafeAgentAlternatives(filters));
   if (filters.match === 'all' && captureFilters.length > 1) {
     forcePipelineQuery = mergeConjunctiveCaptureFilters(captureFilters);
   }
