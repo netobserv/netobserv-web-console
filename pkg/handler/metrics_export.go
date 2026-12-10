@@ -22,7 +22,6 @@ import (
 
 const (
 	includeTopologyEdgesKey = "includeTopologyEdges"
-	namespaceKey            = "namespace"
 	// exportMetricsMaxBodyBytes caps POST /flow/metrics/export JSON bodies.
 	// Overview batch payloads are small (query metadata only); 1MiB is generous headroom.
 	exportMetricsMaxBodyBytes = 1 << 20
@@ -43,7 +42,7 @@ type exportMetricsRequest struct {
 	TimeRange            int64                `json:"timeRange,omitempty"`
 	StartTime            string               `json:"startTime,omitempty"`
 	EndTime              string               `json:"endTime,omitempty"`
-	Namespace            string               `json:"namespace,omitempty"`
+	Tenant               string               `json:"tenant,omitempty"`
 	Filters              string               `json:"filters,omitempty"`
 	RecordType           string               `json:"recordType,omitempty"`
 	DataSource           string               `json:"dataSource,omitempty"`
@@ -276,7 +275,7 @@ func baseParamsFromExportRequest(req *exportMetricsRequest) (url.Values, error) 
 	}
 	setIfNotEmpty(params, startTimeKey, req.StartTime)
 	setIfNotEmpty(params, endTimeKey, req.EndTime)
-	setIfNotEmpty(params, namespaceKey, req.Namespace)
+	setIfNotEmpty(params, tenantKey, req.Tenant)
 	setIfNotEmpty(params, filtersKey, req.Filters)
 	setIfNotEmpty(params, recordTypeKey, req.RecordType)
 	setIfNotEmpty(params, dataSourceKey, req.DataSource)
