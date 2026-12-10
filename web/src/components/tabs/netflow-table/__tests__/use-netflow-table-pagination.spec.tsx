@@ -560,6 +560,38 @@ describe('useNetflowTablePagination', () => {
     expect(setFlows).toHaveBeenLastCalledWith([newerFlow, initialFlow]);
   });
 
+  it('reconciles newer reporter elections with the loaded session', async () => {
+    const timestamp = Math.floor(Date.now() / 1000) - 30;
+    const ingressFlow: Record = {
+      ...FlowsSample[0],
+      key: FlowsSample[0].key + 110,
+      labels: { ...FlowsSample[0].labels, FlowDirection: FlowDirection.Ingress },
+      fields: { ...FlowsSample[0].fields, TimeFlowEndMs: timestamp * 1000 }
+    };
+    const egressFlow: Record = {
+      ...ingressFlow,
+      key: ingressFlow.key + 1,
+      labels: { ...ingressFlow.labels, FlowDirection: FlowDirection.Egress },
+      fields: { ...ingressFlow.fields, PktDropPackets: 2 }
+    };
+    const getRecords = jest
+      .fn()
+      .mockResolvedValueOnce({ records: [ingressFlow], stats })
+      .mockResolvedValueOnce({ records: [ingressFlow, egressFlow], stats });
+    const setFlows = jest.fn();
+    const wrapper = makeWrapper(getRecords, setFlows);
+    const { result } = renderHook(() => useNetflowTablePagination([]), { wrapper });
+
+    await act(async () => {
+      await result.current.fetch(60, undefined, false, false);
+    });
+    await act(async () => {
+      await result.current.fetchNewer();
+    });
+
+    expect(setFlows).toHaveBeenLastCalledWith([egressFlow]);
+  });
+
   it('uses the server timestamp to anchor fresh newer pulls', async () => {
     const initialNow = 1_000_000;
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(initialNow);

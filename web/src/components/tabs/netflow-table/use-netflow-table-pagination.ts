@@ -269,6 +269,49 @@ const mergeRefreshedSessionFlows = (
   return [...newCurrentFlows, ...refreshedSessionFlows];
 };
 
+const mergeNewerSessionFlows = (
+  sessionFlows: Record[],
+  newerFlows: Record[],
+  showDuplicates: boolean
+): { flows: Record[]; changed: boolean } => {
+  if (showDuplicates) {
+    const existingKeys = new Set(sessionFlows.map(flow => flow.key));
+    const newFlows = newerFlows.filter(flow => {
+      if (existingKeys.has(flow.key)) {
+        return false;
+      }
+      existingKeys.add(flow.key);
+      return true;
+    });
+    return { flows: [...newFlows, ...sessionFlows], changed: newFlows.length > 0 };
+  }
+
+  const newerByObservation = new Map(newerFlows.map(flow => [getObservationKey(flow), flow]));
+  const replacedObservations = new Set<string>();
+  let changed = false;
+  const refreshedSessionFlows = sessionFlows.flatMap(flow => {
+    const observation = getObservationKey(flow);
+    const newerFlow = newerByObservation.get(observation);
+    if (!newerFlow) {
+      return [flow];
+    }
+    if (replacedObservations.has(observation)) {
+      changed = true;
+      return [];
+    }
+    replacedObservations.add(observation);
+    if (newerFlow.key !== flow.key) {
+      changed = true;
+    }
+    return [newerFlow];
+  });
+  const newFlows = newerFlows.filter(flow => !replacedObservations.has(getObservationKey(flow)));
+  if (newFlows.length > 0) {
+    changed = true;
+  }
+  return { flows: [...newFlows, ...refreshedSessionFlows], changed };
+};
+
 const getFlowCountQuery = (query: StructuredFlowQuery, range: number | TimeRange): StructuredFlowQuery => {
   const { rateIntervalSeconds, stepSeconds } = computeStepInterval(range);
   const countQuery: StructuredFlowQuery = {
@@ -625,21 +668,13 @@ export const useNetflowTablePagination = (flows: Record[], onLoadedRangeChange?:
 
         if (pagingRef.current === paging) {
           const newer = paging.showDuplicates ? receivedRecords : mergeFlowReporters(receivedRecords);
-          const existingKeys = new Set(paging.sessionFlows.map(flow => flow.key));
-          const newFlows = newer.filter(flow => {
-            if (existingKeys.has(flow.key)) {
-              return false;
-            }
-            existingKeys.add(flow.key);
-            return true;
-          });
-          if (newFlows.length > 0) {
+          const mergedSession = mergeNewerSessionFlows(paging.sessionFlows, newer, paging.showDuplicates);
+          if (mergedSession.changed) {
             upToDateUntilRef.current = 0;
-            const combinedFlows = [...newFlows, ...paging.sessionFlows];
-            paging.sessionFlows = combinedFlows;
-            flowsRef.current = combinedFlows;
-            fetchCallbacks.setFlows(combinedFlows);
-            onLoadedRangeChange?.(getLoadedFlowsRange(combinedFlows));
+            paging.sessionFlows = mergedSession.flows;
+            flowsRef.current = mergedSession.flows;
+            fetchCallbacks.setFlows(mergedSession.flows);
+            onLoadedRangeChange?.(getLoadedFlowsRange(mergedSession.flows));
           }
 
           if (complete) {
@@ -661,7 +696,7 @@ export const useNetflowTablePagination = (flows: Record[], onLoadedRangeChange?:
             return;
           }
 
-          if (complete && newFlows.length === 0 && showUpToDateIfEmpty) {
+          if (complete && !mergedSession.changed && showUpToDateIfEmpty) {
             upToDateUntilRef.current = Date.now() + 3000;
             setUpToDate(true);
             upToDateTimeoutRef.current = setTimeout(() => {
