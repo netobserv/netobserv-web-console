@@ -30,6 +30,16 @@ describe('metrics-export-query', () => {
     expect(hasExportableMetrics(defaultNetflowMetrics)).toBe(false);
   });
 
+  it('preserves tenant scope in the metrics export request', () => {
+    const flowQuery: StructuredFlowQuery = { ...sampleFlowQuery, tenant: 'netobserv' };
+    const request = buildMetricsExportRequest(sampleMetrics, flowQuery, 300, 'namespace', {
+      format: 'csv',
+      includeTopologyEdges: false
+    });
+
+    expect(request.tenant).toBe('netobserv');
+  });
+
   it('raises export limit when export all series is enabled', () => {
     const request = buildMetricsExportRequest(sampleMetrics, sampleFlowQuery, 300, 'namespace', {
       format: 'csv',
