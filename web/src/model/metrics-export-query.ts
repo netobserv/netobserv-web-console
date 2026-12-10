@@ -35,7 +35,7 @@ export type MetricsExportRequest = {
   timeRange?: number;
   startTime?: string;
   endTime?: string;
-  namespace?: string;
+  tenant?: string;
   filters?: string;
   recordType?: string;
   dataSource?: string;
@@ -243,7 +243,7 @@ export const buildMetricsExportRequest = (
     format: options.format,
     includeTopologyEdges: options.includeTopologyEdges,
     metricScope,
-    namespace: raw.namespace,
+    tenant: raw.tenant,
     filters: raw.filters,
     recordType: raw.recordType,
     dataSource: raw.dataSource,
