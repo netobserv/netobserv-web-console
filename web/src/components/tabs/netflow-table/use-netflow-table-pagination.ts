@@ -219,7 +219,22 @@ const isFlowInRange = (flow: Record, range: TimeRange): boolean => {
   return time !== undefined && time >= range.from && time <= range.to;
 };
 
-const getObservationKey = (flow: Record): string => `${get7Tuple(flow)}@${getPagingTimeSeconds(flow) ?? flow.key}`;
+const getObservationTimeKey = (flow: Record): string => {
+  const flowEndTime = Number(getRecordValue(flow, 'TimeFlowEndMs'));
+  if (Number.isFinite(flowEndTime) && flowEndTime > 0) {
+    return `end:${flowEndTime}`;
+  }
+  if (flow.lokiTimestampNs && /^\d+$/.test(flow.lokiTimestampNs)) {
+    return `loki:${flow.lokiTimestampNs}`;
+  }
+  const receivedTime = Number(getRecordValue(flow, 'TimeReceived'));
+  if (Number.isFinite(receivedTime) && receivedTime > 0) {
+    return `received:${receivedTime}`;
+  }
+  return `key:${flow.key}`;
+};
+
+const getObservationKey = (flow: Record): string => `${get7Tuple(flow)}@${getObservationTimeKey(flow)}`;
 
 const groupFlowsByObservation = (flows: Record[]): Map<string, Record[]> => {
   const groups = new Map<string, Record[]>();
