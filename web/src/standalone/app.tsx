@@ -127,10 +127,7 @@ const endUserPages = allPages.filter(p => p.id === 'netflow-traffic' || p.id ===
 export const App: React.FunctionComponent<{ endUser?: boolean }> = ({ endUser }) => {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [theme, setTheme] = React.useState<StandaloneTheme>('light');
-  ContextSingleton.setStandalone();
-  if (!endUser) {
-    ContextSingleton.setMock();
-  }
+  ContextSingleton.init(endUser ? 'standalone' : 'mock');
   const pages = endUser ? endUserPages : allPages;
 
   React.useEffect(() => {

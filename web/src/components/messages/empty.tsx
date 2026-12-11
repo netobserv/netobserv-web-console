@@ -82,11 +82,11 @@ export const Empty: React.FC<EmptyProps> = ({ showDetails, resetDefaultFilters, 
           )}
           {statusError !== undefined && (
             <Content className="netobserv-error-message" component={ContentVariants.p}>
-              {ContextSingleton.isStandalone()
-                ? t('Status endpoint is returning: {{statusError}}', { statusError })
-                : t('Check for errors in health dashboard. Status endpoint is returning: {{statusError}}', {
+              {ContextSingleton.isOpenShiftPlugin()
+                ? t('Check for errors in health dashboard. Status endpoint is returning: {{statusError}}', {
                     statusError
-                  })}
+                  })
+                : t('Status endpoint is returning: {{statusError}}', { statusError })}
             </Content>
           )}
           <Content className="empty-text-content">

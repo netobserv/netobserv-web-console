@@ -1,0 +1,255 @@
+/*
+ * Styles compensating for the Headlamp host environment.
+ *
+ * Headlamp owns the page shell (sidebar/masthead) via MUI, so the plugin loads
+ * PatternFly through base-no-reset.css: PF's global html/body reset is skipped,
+ * which leaves browser default margins/paddings on p, headings, ol/ul, tables...
+ * inside the plugin subtree (e.g. ~16px on h1, ~14px on p, 40px inline-start on
+ * ol, 2px border-spacing on tables).
+ *
+ * This file re-applies the rules from PatternFly's base reset — see the diff of
+ * @patternfly/react-core/dist/styles/base.css vs base-no-reset.css — scoped to
+ * the plugin subtree (`.netobserv-headlamp-root`, set in headlamp.tsx), so the
+ * plugin renders like it does in OpenShift Console / standalone mode without
+ * touching Headlamp's own MUI styling.
+ *
+ * It also carries the OpenShift Console compatibility rules that standalone mode
+ * gets from src/standalone/index.css (font sizing, palette tokens, resource
+ * icons, toggle group selection, dark-mode component fixes).
+ */
+
+/* PatternFly body defaults, applied at the plugin root (mirrors :where(body)).
+ * display: contents keeps the wrapper out of the layout (Headlamp's container
+ * keeps sizing the plugin content, e.g. #pageSection's height: 100%), while
+ * still scoping the rules below and passing inherited properties through. */
+.netobserv-headlamp-root {
+  display: contents;
+  font-family: var(--pf-t--global--font--family--body);
+  font-size: var(--pf-t--global--font--size--body--default);
+  font-weight: var(--pf-t--global--font--weight--body--default);
+  line-height: var(--pf-t--global--font--line-height--body);
+  color: var(--pf-t--global--text--color--regular);
+  /* Console body font sizing (from standalone/index.css :root overrides).
+   * body--default must be re-pointed here: custom properties inherit their
+   * computed value, so the var(--sm) chain was already substituted at :root. */
+  --pf-t--global--font--size--md: 14px;
+  --pf-t--global--font--size--sm: 13px;
+  --pf-t--global--font--size--body--default: var(--pf-t--global--font--size--sm);
+}
+
+/*
+ * OpenShift Console palette, mapped onto PatternFly semantic tokens (from
+ * standalone/index.css; in OCP Console these come from the Console shell).
+ * Scoped to the plugin subtree so Headlamp's own MUI theme is untouched.
+ */
+html:not(.pf-v6-theme-high-contrast):not(.pf-v6-theme-dark) .netobserv-headlamp-root {
+  --pf-t--global--background--color--primary--default: #fff;
+  --pf-t--global--background--color--secondary--default: #f0f0f0;
+  --pf-t--global--border--color--default: #d2d2d2;
+  --pf-t--global--text--color--subtle: #6a6e73;
+  --pf-t--global--text--color--inverse: #fff;
+  --pf-t--global--text--color--regular: #151515;
+  --pf-t--global--text--color--status--danger--default: #c9190b;
+  --pf-t--global--text--color--status--warning--default: #f0ab00;
+  --pf-t--global--text--color--status--info--default: #2b9af3;
+  --pf-t--global--color--brand--default: #06c;
+  --pf-t--global--color--status--danger--default: #c9190b;
+  --pf-t--global--spacer--xs: 0.25rem;
+}
+
+html.pf-v6-theme-dark .netobserv-headlamp-root {
+  --pf-t--global--background--color--primary--default: #1b1d21;
+  --pf-t--global--background--color--secondary--default: #0f1214;
+  --pf-t--global--border--color--default: #444548;
+  --pf-t--global--text--color--subtle: #aaabac;
+  --pf-t--global--text--color--inverse: #1b1d21;
+  --pf-t--global--text--color--regular: #e0e0e0;
+  --pf-t--global--text--color--status--danger--default: #fe5142;
+  --pf-t--global--text--color--status--warning--default: #f0ab00;
+  --pf-t--global--text--color--status--info--default: #2b9af3;
+  --pf-t--global--color--brand--default: #1fa7f8;
+  --pf-t--global--color--status--danger--default: #fe5142;
+  --pf-t--global--spacer--xs: 0.25rem;
+}
+
+/* Page spacing (standalone/index.css applies 10px on section#pageSection) */
+.netobserv-headlamp-root section#pageSection {
+  padding: 10px;
+}
+
+/* Reset browser default margins/paddings (mirrors the base reset's :where(...)
+ * rule; :where() keeps specificity at 0 so PatternFly component styles win) */
+.netobserv-headlamp-root :where(p,
+ol,
+ul,
+li,
+dl,
+dt,
+dd,
+blockquote,
+figure,
+fieldset,
+legend,
+textarea,
+pre,
+iframe,
+hr,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6) {
+  padding: 0;
+  margin: 0;
+}
+
+.netobserv-headlamp-root *,
+.netobserv-headlamp-root *::before,
+.netobserv-headlamp-root *::after {
+  box-sizing: border-box;
+}
+
+.netobserv-headlamp-root :where(h1,
+h2,
+h3,
+h4,
+h5,
+h6) {
+  font-size: 100%;
+  font-weight: var(--pf-t--global--font--weight--body--default);
+}
+
+.netobserv-headlamp-root :where(ul) {
+  list-style: none;
+}
+
+.netobserv-headlamp-root :where(button,
+input,
+optgroup,
+select,
+textarea) {
+  margin: 0;
+  font-family: inherit;
+  font-size: 100%;
+  line-height: var(--pf-t--global--font--line-height--body);
+  color: var(--pf-t--global--text--color--regular);
+}
+
+.netobserv-headlamp-root :where(img,
+embed,
+iframe,
+object,
+audio,
+video) {
+  max-width: 100%;
+  height: auto;
+}
+
+.netobserv-headlamp-root :where(iframe) {
+  border: 0;
+}
+
+.netobserv-headlamp-root :where(table) {
+  border-spacing: 0;
+  border-collapse: collapse;
+}
+
+.netobserv-headlamp-root :where(td,
+th) {
+  padding: 0;
+  text-align: start;
+}
+
+.netobserv-headlamp-root :where(code,
+pre) {
+  font-family: var(--pf-t--global--font--family--mono);
+}
+
+.netobserv-headlamp-root :where(a) {
+  color: var(--pf-t--global--text--color--link--default);
+  text-decoration-line: var(--pf-t--global--text-decoration--link--line--default);
+}
+
+.netobserv-headlamp-root :where(a:hover,
+a:focus) {
+  color: var(--pf-t--global--text--color--link--hover);
+  text-decoration-line: var(--pf-t--global--text-decoration--link--line--hover);
+}
+
+.netobserv-headlamp-root :where(a,
+button) {
+  cursor: pointer;
+}
+
+/*
+ * PF popups portaled to <body> escape the scoped reset above; apply the
+ * margin reset there too (netobserv tooltips/popovers use Content headings).
+ */
+body > .pf-v6-c-tooltip :where(p, h1, h2, h3, h4, h5, h6),
+body > .pf-v6-c-popover :where(p, h1, h2, h3, h4, h5, h6) {
+  padding: 0;
+  margin: 0;
+}
+
+/*
+ * OpenShift Console compatibility (from src/standalone/index.css): resource
+ * kind icons, e.g. "PO" for pods. Without this they render as plain
+ * rectangles instead of the rounded pills used elsewhere.
+ * Unscoped on purpose: netobserv-specific class, also used in portaled popups.
+ */
+.co-m-resource-icon {
+  background-color: var(--pf-t--global--color--brand--default);
+  border-radius: 20px;
+  color: var(--pf-t--global--text--color--inverse);
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 16px;
+  margin-right: 4px;
+  min-width: 18px;
+  padding: 1px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Toggle group selection: keep text readable on the filled brand background */
+.netobserv-headlamp-root .pf-v6-c-toggle-group__button.pf-m-selected {
+  color: black;
+}
+
+html.pf-v6-theme-dark .netobserv-headlamp-root .pf-v6-c-toggle-group__button.pf-m-selected {
+  color: var(--pf-v6-c-toggle-group__button--Color);
+  --pf-v6-c-toggle-group__button--BackgroundColor: var(--pf-t--global--color--brand--default);
+  --pf-v6-c-toggle-group__button--before--BorderColor: var(--pf-t--global--color--brand--hover);
+}
+
+/* Badge font (standalone sets it alongside the form controls) */
+.netobserv-headlamp-root :where(.pf-v6-c-badge) {
+  font-family: var(--pf-t--global--font--family--body);
+}
+
+/* Dark-mode component fixes (from standalone/index.css) */
+html.pf-v6-theme-dark .netobserv-headlamp-root .pf-m-primary {
+  color: var(--pf-t--global--text--color--inverse);
+  background-color: var(--pf-t--global--color--brand--default);
+}
+
+html.pf-v6-theme-dark .netobserv-headlamp-root .pf-v6-c-chip {
+  --pf-v6-c-chip--BackgroundColor: var(--pf-t--global--background--color--primary--default);
+  --pf-v6-c-chip--before--BorderColor: var(--pf-t--global--border--color--default);
+}
+
+html.pf-v6-theme-dark .netobserv-headlamp-root .pf-v6-c-input-group {
+  --pf-v6-c-input-group--BackgroundColor: transparent;
+  --pf-v6-c-input-group__text--BorderTopColor: transparent;
+  --pf-v6-c-input-group__text--BorderRightColor: transparent;
+  --pf-v6-c-input-group__text--BorderBottomColor: var(--pf-t--global--border--color--default);
+  --pf-v6-c-input-group__text--BorderLeftColor: transparent;
+  --pf-v6-c-input-group__text--BackgroundColor: var(--pf-t--global--background--color--secondary--default);
+}
+
+/* Hide screen-reader helper texts (standalone/index.css) */
+.netobserv-headlamp-root .pf-v6-u-screen-reader {
+  display: none;
+}

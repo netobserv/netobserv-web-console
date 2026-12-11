@@ -38,7 +38,7 @@ import { ErrorTemplate } from '../dynamic-form/templates';
 import '../forms.css';
 import ResourceWatcher, { Consumer, ResourceWatcherContext } from '../resource-watcher';
 import { k8sErrorMessage } from '../utils';
-import { networkHealthCreatedPath, networkHealthPath, resolveHealthRuleWizardArgs } from './paths';
+import { resolveHealthRuleWizardArgs } from './paths';
 import {
   applyPrometheusRuleMode,
   defaultPrometheusRuleFormData,
@@ -72,14 +72,7 @@ import {
 import { validateCustomForm, validatePromQLSoft, validateTemplateForm } from './validators';
 import { ConfigStepIntro, SourceModeStep } from './wizardSteps';
 
-export {
-  healthRuleEditCustomPath,
-  healthRuleEditTemplatePath,
-  healthRuleSetupPath,
-  networkHealthCreatedPath,
-  networkHealthPath,
-  resolveHealthRuleWizardArgs
-} from './paths';
+export { healthRuleEditCustomPath, healthRuleEditTemplatePath, resolveHealthRuleWizardArgs } from './paths';
 
 export type HealthRuleWizardProps = {
   initialState?: WizardState;
@@ -405,27 +398,29 @@ const HealthRuleWizardInner: React.FC<WizardInnerProps> = ({ ctx, initialState }
   };
 
   const doNavigateTo = React.useCallback(
-    (path: string) => {
-      discard.clearDirty();
-      if (ContextSingleton.isStandalone()) {
-        navigateTo(path);
-      } else {
-        navigate(path);
+    (path?: string) => {
+      if (path) {
+        discard.clearDirty();
+        if (ContextSingleton.isOpenShiftPlugin()) {
+          navigate(path);
+        } else {
+          navigateTo(path);
+        }
       }
     },
     [navigate, discard]
   );
 
   const navigateAway = React.useCallback(() => {
-    doNavigateTo(networkHealthPath());
+    ContextSingleton.ifUrl('network-health', doNavigateTo);
   }, [doNavigateTo]);
 
   const navigateAfterSave = React.useCallback(() => {
-    doNavigateTo(networkHealthCreatedPath());
+    ContextSingleton.ifUrl('network-health', doNavigateTo, '?ruleCreated=1');
   }, [doNavigateTo]);
 
   const navigateAfterDelete = React.useCallback(() => {
-    doNavigateTo(networkHealthPath());
+    ContextSingleton.ifUrl('network-health', doNavigateTo);
   }, [doNavigateTo]);
 
   const handleClose = React.useCallback(() => {
@@ -697,15 +692,15 @@ const HealthRuleWizardInner: React.FC<WizardInnerProps> = ({ ctx, initialState }
                 'Review the generated health rule before saving. Rules may take a short time to appear on Network Health after Prometheus reconciles.'
               )}
             </Alert>
-            {ContextSingleton.isStandalone() ? (
-              <pre data-test="health-rule-yaml-preview" className="wizard-yaml-preview">
-                {previewYAML || safeJSToYAML(previewResource)}
-              </pre>
-            ) : (
+            {ContextSingleton.isOpenShiftPlugin() ? (
               <ResourceYAMLEditor
                 initialResource={previewResource as object}
                 onChange={content => setPreviewYAML(content)}
               />
+            ) : (
+              <pre data-test="health-rule-yaml-preview" className="wizard-yaml-preview">
+                {previewYAML || safeJSToYAML(previewResource)}
+              </pre>
             )}
             {warnings.map(w => (
               <Alert key={w} variant={AlertVariant.warning} isInline title={w} style={{ marginTop: '0.5rem' }} />
@@ -766,12 +761,8 @@ const HealthRuleWizardInner: React.FC<WizardInnerProps> = ({ ctx, initialState }
 export const HealthRuleWizard: React.FC<HealthRuleWizardProps> = ({ initialState }) => {
   const navigate = useNavigate();
   const onSuccess = React.useCallback(() => {
-    const path = networkHealthCreatedPath();
-    if (ContextSingleton.isStandalone()) {
-      navigateTo(path);
-    } else {
-      navigate(path);
-    }
+    const navFunc = ContextSingleton.isOpenShiftPlugin() ? navigate : navigateTo;
+    ContextSingleton.ifUrl('network-health', navFunc, '?ruleCreated=1');
   }, [navigate]);
 
   return (

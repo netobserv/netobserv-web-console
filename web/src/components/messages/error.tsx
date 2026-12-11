@@ -145,11 +145,11 @@ export const ErrorComponent: React.FC<ErrorProps> = ({ title, error }) => {
             {status && <StatusTexts status={status} />}
             {statusError && (
               <Content component={ContentVariants.blockquote}>
-                {ContextSingleton.isStandalone()
-                  ? t('Status endpoint is returning: {{statusError}}', { statusError })
-                  : t('Check for errors in health dashboard. Status endpoint is returning: {{statusError}}', {
+                {ContextSingleton.isOpenShiftPlugin()
+                  ? t('Check for errors in health dashboard. Status endpoint is returning: {{statusError}}', {
                       statusError
-                    })}
+                    })
+                  : t('Status endpoint is returning: {{statusError}}', { statusError })}
               </Content>
             )}
           </Content>

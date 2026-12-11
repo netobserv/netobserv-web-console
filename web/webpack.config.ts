@@ -99,6 +99,7 @@ module.exports = {
         displayName: "NetObserv Plugin for the OpenShift Console",
         description: "This plugin adds network observability views to the OpenShift Console",
         exposedModules: {
+          "contextInit": "./openshift/context-init.tsx",
           "netflowParent": "./components/netflow-traffic-parent.tsx",
           "netflowTab": "./components/netflow-traffic-tab.tsx",
           "netflowDevTab": "./components/netflow-traffic-dev-tab.tsx",
@@ -106,6 +107,13 @@ module.exports = {
         },
       },
       extensions: [
+        {
+          type: 'console.context-provider',
+          properties: {
+            provider: { $codeRef: 'contextInit.InitProvider' },
+            useValueHook: { $codeRef: 'contextInit.useInitValue' }
+          }
+        },
         {
           "type": "console.flag",
           "properties": {
@@ -512,6 +520,7 @@ if (process.env.FLAVOR === 'static') {
         displayName: "NetObserv Static Plugin for the OpenShift Console",
         description: "This plugin adds custom forms and wizards for FlowCollector, FlowCollectorSlice, FlowMetric and Health Rules APIs",
         exposedModules: {
+          "contextInit": "./openshift/context-init.tsx",
           "flowCollectorWizard": "./components/forms/flowCollector/wizard.tsx",
           "flowCollectorForm": "./components/forms/flowCollector/form.tsx",
           "flowCollectorStatus": "./components/forms/flowCollector/status.tsx",
@@ -522,6 +531,13 @@ if (process.env.FLAVOR === 'static') {
         },
       },
       extensions: [
+        {
+          type: 'console.context-provider',
+          properties: {
+            provider: { $codeRef: 'contextInit.InitProvider' },
+            useValueHook: { $codeRef: 'contextInit.useInitValue' }
+          }
+        },
         {
           type: "console.page/route",
           properties: {

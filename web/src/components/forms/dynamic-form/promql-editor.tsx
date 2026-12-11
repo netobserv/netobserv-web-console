@@ -87,7 +87,8 @@ export const PromQLEditor: React.FC<PromQLEditorProps> = ({
   const { t } = useTranslation('plugin__netobserv-plugin');
   const isDarkTheme = useTheme();
   const [isOpen, setIsOpen] = React.useState(false);
-  const canRunQuery = Boolean(value?.trim()) && !ContextSingleton.isStandalone();
+  const queryPath = buildMonitoringQueryBrowserPath(value);
+  const canRunQuery = Boolean(value?.trim()) && queryPath !== undefined;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onEditorDidMount = React.useCallback((ed: any, monaco: Monaco) => {
@@ -99,10 +100,10 @@ export const PromQLEditor: React.FC<PromQLEditorProps> = ({
   }, []);
 
   const onRunQuery = () => {
-    if (!value?.trim()) {
+    if (!canRunQuery) {
       return;
     }
-    window.open(buildMonitoringQueryBrowserPath(value), '_blank', 'noopener,noreferrer');
+    window.open(queryPath, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -144,7 +145,7 @@ export const PromQLEditor: React.FC<PromQLEditorProps> = ({
             </DropdownList>
           </Dropdown>
         </FlexItem>
-        {!ContextSingleton.isStandalone() && (
+        {ContextSingleton.isOpenShiftPlugin() && (
           <FlexItem>
             <Button
               variant="secondary"
