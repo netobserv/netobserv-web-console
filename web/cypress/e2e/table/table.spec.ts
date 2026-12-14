@@ -30,6 +30,35 @@ describe('netflow-table', () => {
     cy.changeTimeRange('Last 1 day');
   });
 
+  it('keeps advanced search and its filter menu usable in a short viewport', () => {
+    cy.viewport(720, 460);
+    cy.get('[aria-label="Open advanced search"]').click();
+    cy.get('#filter-popper').should($panel => {
+      const bounds = $panel[0].getBoundingClientRect();
+      const view = $panel[0].ownerDocument.defaultView!;
+      expect(bounds.left).to.be.at.least(0);
+      expect(bounds.right).to.be.at.most(view.innerWidth);
+      expect(bounds.top).to.be.at.least(0);
+      expect(bounds.bottom).to.be.at.most(view.innerHeight);
+    });
+
+    cy.get('#column-filter-toggle').click();
+    cy.get('#column-filter-dropdown').find('#namespace').click();
+    cy.get('#filter-popper').should('be.visible');
+    cy.get('#autocomplete-container').should($container => {
+      const container = $container[0].getBoundingClientRect();
+      const menuButton = $container[0].ownerDocument.querySelector('#autocomplete-menu-button')!;
+      const button = menuButton.getBoundingClientRect();
+      const icon = menuButton.querySelector('svg')!.getBoundingClientRect();
+      expect(button.left).to.be.at.least(container.right);
+      expect(button.top).to.be.closeTo(container.top, 0.5);
+      expect(button.bottom).to.be.closeTo(container.bottom, 0.5);
+      expect(icon.left + icon.width / 2).to.be.closeTo(button.left + button.width / 2, 0.5);
+      expect(icon.top + icon.height / 2).to.be.closeTo(button.top + button.height / 2, 0.5);
+    });
+    cy.get('#add-form-filter').scrollIntoView().should('be.visible');
+  });
+
 
 
   it('manage columns', () => {

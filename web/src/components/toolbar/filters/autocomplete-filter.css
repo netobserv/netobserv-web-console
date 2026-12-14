@@ -1,12 +1,15 @@
 #autocomplete-menu-button {
   width: 2.2em;
-  height: 2.2em;
   padding: 0;
+  align-items: center;
+}
+
+#autocomplete-menu-button svg {
+  display: block;
 }
 
 #autocomplete-container {
   margin: 0;
   padding: 0;
-  min-width: min(330px, 100%);
-  max-width: 100%;
+  min-width: 0;
 }
