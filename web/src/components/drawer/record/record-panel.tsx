@@ -1,8 +1,5 @@
 import {
   Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionToggle,
   Button,
   ClipboardCopy,
   ClipboardCopyVariant,
@@ -39,6 +36,8 @@ import { TimeRange } from '../../../utils/datetime';
 import { findFilter } from '../../../utils/filter-definitions';
 import { defaultSize, maxSize, minSize } from '../../../utils/panel';
 import { defaultTimeRange } from '../../../utils/router';
+import { getRecordEndpointTitle, RecordAccordionGroup } from './record-accordion-group';
+import RecordDrawerTabs from './record-drawer-tabs';
 import RecordField, { RecordFieldFilter } from './record-field';
 import './record-panel.css';
 
@@ -317,32 +316,24 @@ export const RecordPanel: React.FC<RecordDrawerProps> = ({
     (g: ColumnGroup, i: number, content: React.ReactElement) => {
       const toggleId = `toggle-${i}`;
       const key = `group-${i}`;
+      const side = g.title === 'Source' ? 'Src' : g.title === 'Destination' ? 'Dst' : undefined;
       return g.title ? (
-        <div className="record-group-container" key={key} data-test-id={key}>
-          <Divider />
-          <AccordionItem isExpanded={!hidden.includes(toggleId)} data-test-id={key}>
-            {
-              <AccordionToggle
-                className="borderless-accordion"
-                onClick={() => toggle(toggleId)}
-                id={toggleId}
-                data-test-id={`${key}-toggle`}
-              >
-                {g.title}
-              </AccordionToggle>
-            }
-            <AccordionContent className="borderless-accordion" id={toggleId + '-content'}>
-              {content}
-            </AccordionContent>
-          </AccordionItem>
-        </div>
+        <RecordAccordionGroup
+          key={key}
+          title={side ? getRecordEndpointTitle(t, record, side) : g.title}
+          isExpanded={!hidden.includes(toggleId)}
+          onToggle={() => toggle(toggleId)}
+          testId={key}
+        >
+          {content}
+        </RecordAccordionGroup>
       ) : (
         <div className="record-group-container" key={key} data-test-id={key}>
           {content}
         </div>
       );
     },
-    [hidden, toggle]
+    [hidden, record, t, toggle]
   );
 
   const getTitle = React.useCallback(() => {
@@ -393,7 +384,7 @@ export const RecordPanel: React.FC<RecordDrawerProps> = ({
     <DrawerPanelContent
       data-test-id={id}
       id={id}
-      className="drawer-panel-content"
+      className="record-drawer-panel"
       isResizable
       defaultSize={defaultSize}
       minSize={minSize}
@@ -408,93 +399,115 @@ export const RecordPanel: React.FC<RecordDrawerProps> = ({
         </DrawerActions>
       </DrawerHead>
       <Divider />
-      <DrawerPanelBody id={`${id}-drawer-body`} className="drawer-body" data-test-id="drawer-body">
-        <Tabs
-          id="drawer-tabs"
-          activeKey={activeTab}
-          usePageInsets
-          onSelect={(e, key) => setActiveTab(key as string)}
-          role="region"
-        >
-          <Tab className="drawer-tab" eventKey={'details'} title={<TabTitleText>{t('Details')}</TabTitleText>}>
-            {isPartialFlow && (
-              <Content id="partial-flow-text" component={ContentVariants.p}>
-                <InfoCircleIcon className="record-panel-warning" />
-                {t(
-                  // eslint-disable-next-line max-len
-                  'This is a partial flow: it contains only enrichment data and is missing some basic information such as byte and packet counters, TCP flags or MAC addresses. This information can likely be found in adjacent flows.'
-                )}
-              </Content>
-            )}
-            <Accordion asDefinitionList={false}>
-              {groups.map((g, i) =>
-                getGroup(
-                  g,
-                  i,
-                  <div className="record-group-container">
-                    {g.columns.map(c => (
-                      <Content
-                        className={`record-field-container ${g.title ? 'grouped' : ''}`}
-                        key={c.id}
-                        data-test-id={`drawer-field-${c.id}`}
-                      >
-                        {c.tooltip ? (
-                          <Popover
-                            headerContent={c.name}
-                            bodyContent={<div className="record-field-popover-body">{c.tooltip}</div>}
-                            footerContent={
-                              c.docURL ? (
-                                <div className="record-field-popover-footer">
-                                  {`${t('More info')}: `}
-                                  <a href={c.docURL} target="_blank" rel="noopener noreferrer">
-                                    {c.docURL}
-                                  </a>
-                                </div>
-                              ) : undefined
-                            }
-                          >
-                            <Button
-                              icon={<Content component={ContentVariants.h4}>{getShortColumnName(c)}</Content>}
-                              variant="plain"
-                              className="record-field-title-popover-button"
-                            />
-                          </Popover>
-                        ) : (
-                          <Content component={ContentVariants.h4} className="record-field-title">
-                            {c.name}
-                          </Content>
-                        )}
-                        <RecordField
-                          allowPktDrops={allowPktDrops}
-                          flow={record}
-                          column={c}
-                          filter={getFilter(c)}
-                          size={'s'}
-                          useLinks={true}
-                          detailed={true}
-                          isDark={isDark}
-                        />
-                      </Content>
-                    ))}
-                  </div>
-                )
-              )}
-            </Accordion>
-          </Tab>
-          <Tab className="drawer-tab" eventKey={'raw'} title={<TabTitleText>{t('Raw')}</TabTitleText>}>
-            <ClipboardCopy
-              data-test-id="drawer-json-copy"
-              isCode
-              isReadOnly
-              isExpanded
-              hoverTip={t('Copy')}
-              clickTip={t('Copied')}
-              variant={ClipboardCopyVariant.expansion}
+      <DrawerPanelBody id={`${id}-drawer-body`} className="record-drawer-body" data-test-id="drawer-body" hasNoPadding>
+        <RecordDrawerTabs record={record}>
+          {tabs => (
+            <Tabs
+              id="record-drawer-tabs"
+              className="record-drawer-tabs"
+              mountOnEnter
+              activeKey={
+                activeTab === 'details' || activeTab === 'raw' || tabs.some(({ id }) => id === activeTab)
+                  ? activeTab
+                  : 'details'
+              }
+              usePageInsets
+              onSelect={(e, key) => setActiveTab(key as string)}
+              role="region"
             >
-              {getSortedJSON()}
-            </ClipboardCopy>
-          </Tab>
-        </Tabs>
+              {[
+                <Tab
+                  key="details"
+                  className="drawer-tab"
+                  eventKey={'details'}
+                  title={<TabTitleText>{t('Details')}</TabTitleText>}
+                >
+                  {isPartialFlow && (
+                    <Content id="partial-flow-text" component={ContentVariants.p}>
+                      <InfoCircleIcon className="record-panel-warning" />
+                      {t(
+                        // eslint-disable-next-line max-len
+                        'This is a partial flow: it contains only enrichment data and is missing some basic information such as byte and packet counters, TCP flags or MAC addresses. This information can likely be found in adjacent flows.'
+                      )}
+                    </Content>
+                  )}
+                  <Accordion asDefinitionList={false}>
+                    {groups.map((g, i) =>
+                      getGroup(
+                        g,
+                        i,
+                        <div className="record-group-container">
+                          {g.columns.map(c => (
+                            <Content
+                              className={`record-field-container ${g.title ? 'grouped' : ''}`}
+                              key={c.id}
+                              data-test-id={`drawer-field-${c.id}`}
+                            >
+                              {c.tooltip ? (
+                                <Popover
+                                  headerContent={c.name}
+                                  bodyContent={<div className="record-field-popover-body">{c.tooltip}</div>}
+                                  footerContent={
+                                    c.docURL ? (
+                                      <div className="record-field-popover-footer">
+                                        {`${t('More info')}: `}
+                                        <a href={c.docURL} target="_blank" rel="noopener noreferrer">
+                                          {c.docURL}
+                                        </a>
+                                      </div>
+                                    ) : undefined
+                                  }
+                                >
+                                  <Button
+                                    icon={<Content component={ContentVariants.h4}>{getShortColumnName(c)}</Content>}
+                                    variant="plain"
+                                    className="record-field-title-popover-button"
+                                  />
+                                </Popover>
+                              ) : (
+                                <Content component={ContentVariants.h4} className="record-field-title">
+                                  {c.name}
+                                </Content>
+                              )}
+                              <RecordField
+                                allowPktDrops={allowPktDrops}
+                                flow={record}
+                                column={c}
+                                filter={getFilter(c)}
+                                size={'s'}
+                                useLinks={true}
+                                detailed={true}
+                                isDark={isDark}
+                              />
+                            </Content>
+                          ))}
+                        </div>
+                      )
+                    )}
+                  </Accordion>
+                </Tab>,
+                <Tab key="raw" className="drawer-tab" eventKey={'raw'} title={<TabTitleText>{t('Raw')}</TabTitleText>}>
+                  <ClipboardCopy
+                    data-test-id="drawer-json-copy"
+                    isCode
+                    isReadOnly
+                    isExpanded
+                    hoverTip={t('Copy')}
+                    clickTip={t('Copied')}
+                    variant={ClipboardCopyVariant.expansion}
+                  >
+                    {getSortedJSON()}
+                  </ClipboardCopy>
+                </Tab>,
+                ...tabs.map(({ id, title, content }) => (
+                  <Tab key={id} className="drawer-tab" eventKey={id} title={<TabTitleText>{title}</TabTitleText>}>
+                    {content}
+                  </Tab>
+                ))
+              ]}
+            </Tabs>
+          )}
+        </RecordDrawerTabs>
       </DrawerPanelBody>
     </DrawerPanelContent>
   );

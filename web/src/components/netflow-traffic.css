@@ -223,18 +223,23 @@ span.pf-v6-c-button__icon.pf-m-start {
     margin: 0 !important;
 }
 
-.netobserv-tab-container {
+.netobserv-tab-container,
+.netobserv-console-viewport {
     margin-top: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+.netobserv-tab-container {
     /* Enable container queries for nested NetObserv layouts in narrow resource tabs */
     container-type: inline-size;
     container-name: netobserv-tab;
 }
 
-.netobserv-tab-container>section#pageSection {
+.netobserv-tab-container>section#pageSection,
+.netobserv-console-viewport>section#pageSection {
     flex: 1 1 auto;
     min-height: 0;
 }

@@ -6,11 +6,14 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatActiveSince } from '../../utils/datetime';
 import { valueFormat } from '../../utils/format';
+import { ConfigurationActionLink, ConfigurationActions } from '../drawer-extensions';
 import { HealthColorSquare } from './health-color-square';
+import { getHealthConfigurationScope } from './health-configuration-scope';
 import {
   apportionToOneDecimal,
   computeHealthItemScore,
   computeResourceScore,
+  formatHealthScore,
   getAllHealthItems,
   getItemFilteredLabels,
   getLinks,
@@ -63,15 +66,29 @@ const formatImpact = (impact: number, rawImpact: number): string =>
 const RuleTableRow: React.FC<{
   item: HealthItem;
   resourceName: string;
+  resourceNamespace?: string;
+  resourceKind?: string;
+  configurationLinks: ConfigurationActionLink[];
   kind: HealthSuperKind;
   t: TFunction;
   scoreDetail: ScoreDetail;
   impact: number;
   rawImpact: number;
-}> = ({ item, resourceName, kind, t, scoreDetail, impact, rawImpact }) => {
+}> = ({
+  item,
+  resourceName,
+  resourceNamespace,
+  resourceKind,
+  configurationLinks,
+  kind,
+  t,
+  scoreDetail,
+  impact,
+  rawImpact
+}) => {
   const isAlert = item.state !== 'recording';
   const labels = React.useMemo(() => getItemFilteredLabels(item, resourceName), [item, resourceName]);
-  const links = React.useMemo(() => getLinks(t, kind, item, resourceName), [item, kind, resourceName, t]);
+  const links = [...getLinks(t, kind, item, resourceName, resourceNamespace, resourceKind), ...configurationLinks];
   const direction = React.useMemo(() => getDirection(item.ruleName), [item]);
 
   return (
@@ -114,7 +131,7 @@ const RuleTableRow: React.FC<{
         </Label>
       </Td>
       <Td dataLabel={t('Score')} className="no-wrap">
-        {valueFormat(scoreDetail.rawScore, 1)}
+        {formatHealthScore(scoreDetail.rawScore)}
       </Td>
       <Td dataLabel={t('Impact')} className="no-wrap">
         {formatImpact(impact, rawImpact)}
@@ -151,14 +168,17 @@ const RuleTableRow: React.FC<{
 const RuleCard: React.FC<{
   item: HealthItem;
   resourceName: string;
+  resourceNamespace?: string;
+  resourceKind?: string;
+  configurationLinks: ConfigurationActionLink[];
   kind: HealthSuperKind;
   t: TFunction;
   impact: number;
   rawImpact: number;
-}> = ({ item, resourceName, kind, t, impact, rawImpact }) => {
+}> = ({ item, resourceName, resourceNamespace, resourceKind, configurationLinks, kind, t, impact, rawImpact }) => {
   const isAlert = item.state !== 'recording';
   const labels = React.useMemo(() => getItemFilteredLabels(item, resourceName), [item, resourceName]);
-  const links = React.useMemo(() => getLinks(t, kind, item, resourceName), [item, kind, resourceName, t]);
+  const links = [...getLinks(t, kind, item, resourceName, resourceNamespace, resourceKind), ...configurationLinks];
   const direction = React.useMemo(() => getDirection(item.ruleName), [item]);
 
   return (
@@ -270,7 +290,12 @@ const RuleCard: React.FC<{
   );
 };
 
-export const RuleDetails: React.FC<RuleDetailsProps> = ({ kind, resourceHealth, severityFilter }) => {
+const RuleDetailsContent: React.FC<RuleDetailsProps & { configurationLinks: ConfigurationActionLink[] }> = ({
+  kind,
+  resourceHealth,
+  severityFilter,
+  configurationLinks
+}) => {
   const { t } = useTranslation('plugin__netobserv-plugin');
 
   const resourceName = resourceHealth.name || 'Global';
@@ -341,6 +366,9 @@ export const RuleDetails: React.FC<RuleDetailsProps> = ({ kind, resourceHealth, 
               impact={r.impact}
               rawImpact={r.pointsLost}
               resourceName={resourceName}
+              resourceNamespace={resourceHealth.namespace}
+              resourceKind={resourceHealth.k8sKind}
+              configurationLinks={configurationLinks}
               kind={kind}
               t={t}
             />
@@ -358,6 +386,9 @@ export const RuleDetails: React.FC<RuleDetailsProps> = ({ kind, resourceHealth, 
           key={`rule-card-${i}`}
           item={r.item}
           resourceName={resourceName}
+          resourceNamespace={resourceHealth.namespace}
+          resourceKind={resourceHealth.k8sKind}
+          configurationLinks={configurationLinks}
           kind={kind}
           t={t}
           impact={r.impact}
@@ -367,3 +398,9 @@ export const RuleDetails: React.FC<RuleDetailsProps> = ({ kind, resourceHealth, 
     </Flex>
   );
 };
+
+export const RuleDetails: React.FC<RuleDetailsProps> = props => (
+  <ConfigurationActions scope={getHealthConfigurationScope(props.kind, props.resourceHealth)}>
+    {configurationLinks => <RuleDetailsContent {...props} configurationLinks={configurationLinks} />}
+  </ConfigurationActions>
+);

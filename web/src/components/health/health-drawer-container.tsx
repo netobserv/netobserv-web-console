@@ -13,14 +13,24 @@ import {
   FlexItem,
   Gallery,
   Spinner,
+  Tab,
+  Tabs,
+  TabTitleText,
   Title
 } from '@patternfly/react-core';
 import { CheckCircleIcon } from '@patternfly/react-icons';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { valueFormat } from '../../utils/format';
+import { DrawerTabs } from '../drawer-extensions';
 import { HealthCard } from './health-card';
-import { computeResourceScore, getAllHealthItems, HealthStat, HealthSuperKind } from './health-helper';
+import { getHealthConfigurationScope } from './health-configuration-scope';
+import {
+  computeResourceScore,
+  formatHealthScore,
+  getAllHealthItems,
+  HealthStat,
+  HealthSuperKind
+} from './health-helper';
 import { RuleDetails } from './rule-details';
 
 export interface HealthDrawerContainerProps {
@@ -31,6 +41,8 @@ export interface HealthDrawerContainerProps {
   isLoading?: boolean;
 }
 
+const healthStatKey = (stat: HealthStat): string => JSON.stringify([stat.k8sKind, stat.namespace, stat.name]);
+
 export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
   title,
   stats,
@@ -39,7 +51,7 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
   isLoading
 }) => {
   const { t } = useTranslation('plugin__netobserv-plugin');
-  const [selectedItemName, setSelectedItemName] = React.useState<string | undefined>(undefined);
+  const [selectedItemKey, setSelectedItemKey] = React.useState<string | undefined>(undefined);
   const drawerRef = React.useRef<HTMLDivElement>(null);
 
   const onExpand = () => {
@@ -49,8 +61,8 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
   };
 
   const selectedItem = React.useMemo(() => {
-    return selectedItemName ? stats.find(item => item.name === selectedItemName) : undefined;
-  }, [selectedItemName, stats]);
+    return selectedItemKey ? stats.find(item => healthStatKey(item) === selectedItemKey) : undefined;
+  }, [selectedItemKey, stats]);
 
   const breakdown = React.useMemo(
     () => (selectedItem ? computeResourceScore(selectedItem) : undefined),
@@ -74,7 +86,14 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
             >
               <DrawerHead>
                 <span tabIndex={isExpanded ? 0 : -1} ref={drawerRef}>
-                  {selectedItem && <ResourceLink inline={true} kind={selectedItem.k8sKind} name={selectedItem.name} />}
+                  {selectedItem && (
+                    <ResourceLink
+                      inline={true}
+                      kind={selectedItem.k8sKind}
+                      name={selectedItem.name}
+                      namespace={selectedItem.namespace}
+                    />
+                  )}
                 </span>
                 {selectedItem && breakdown && (
                   <Flex
@@ -87,7 +106,7 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
                     <Flex gap={{ default: 'gapMd' }} alignItems={{ default: 'alignItemsCenter' }}>
                       <FlexItem>
                         <Content component={ContentVariants.h1} style={{ margin: 0 }}>
-                          {isNaN(breakdown.score) || !isFinite(breakdown.score) ? '-' : valueFormat(breakdown.score, 1)}
+                          {formatHealthScore(breakdown.score)}
                         </Content>
                       </FlexItem>
                       <FlexItem flex={{ default: 'flex_1' }}>
@@ -129,7 +148,36 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
               </DrawerHead>
               {selectedItem && (
                 <div className="health-gallery-drawer-content" data-test="health-drawer-content">
-                  <RuleDetails kind={kind} resourceHealth={selectedItem} />
+                  <DrawerTabs scope={getHealthConfigurationScope(kind, selectedItem)}>
+                    {tabs =>
+                      tabs.length > 0 ? (
+                        <Tabs key={healthStatKey(selectedItem)} defaultActiveKey="rules" mountOnEnter>
+                          {[
+                            <Tab
+                              key="rules"
+                              className="health-gallery-drawer-tab"
+                              eventKey="rules"
+                              title={<TabTitleText>{t('Rules')}</TabTitleText>}
+                            >
+                              <RuleDetails kind={kind} resourceHealth={selectedItem} />
+                            </Tab>,
+                            ...tabs.map(({ id, title, content }) => (
+                              <Tab
+                                key={id}
+                                className="health-gallery-drawer-tab"
+                                eventKey={id}
+                                title={<TabTitleText>{title}</TabTitleText>}
+                              >
+                                {content}
+                              </Tab>
+                            ))
+                          ]}
+                        </Tabs>
+                      ) : (
+                        <RuleDetails kind={kind} resourceHealth={selectedItem} />
+                      )
+                    }
+                  </DrawerTabs>
                 </div>
               )}
             </DrawerPanelContent>
@@ -154,14 +202,14 @@ export const HealthDrawerContainer: React.FC<HealthDrawerContainerProps> = ({
               <Gallery hasGutter minWidths={{ default: '300px' }} style={{ marginRight: '1.5rem' }}>
                 {stats.map(item => (
                   <HealthCard
-                    key={`card-${item.name}`}
+                    key={healthStatKey(item)}
                     name={item.name}
                     k8sKind={item.k8sKind}
                     isDark={isDark}
                     resourceHealth={item}
-                    isSelected={item.name === selectedItemName}
+                    isSelected={item === selectedItem}
                     onClick={() => {
-                      setSelectedItemName(item.name !== selectedItemName ? item.name : undefined);
+                      setSelectedItemKey(item === selectedItem ? undefined : healthStatKey(item));
                     }}
                   />
                 ))}

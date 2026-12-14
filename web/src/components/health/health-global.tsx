@@ -2,8 +2,7 @@ import { Bullseye, Content, ContentVariants, EmptyState, Flex, FlexItem, Spinner
 import { CheckCircleIcon } from '@patternfly/react-icons';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { valueFormat } from '../../utils/format';
-import { computeResourceScore, getAllHealthItems, HealthStat, Severity } from './health-helper';
+import { computeResourceScore, formatHealthScore, getAllHealthItems, HealthStat, Severity } from './health-helper';
 import { RuleDetails } from './rule-details';
 
 export interface HealthGlobalProps {
@@ -129,7 +128,7 @@ export const HealthGlobal: React.FC<HealthGlobalProps> = ({ info, isLoading }) =
                     </FlexItem>
                     <FlexItem>
                       <Content component={ContentVariants.p} className="health-summary-compact-text">
-                        {isNaN(score) || !isFinite(score) ? '-' : valueFormat(score, 1)}
+                        {formatHealthScore(score)}
                       </Content>
                     </FlexItem>
                   </Flex>

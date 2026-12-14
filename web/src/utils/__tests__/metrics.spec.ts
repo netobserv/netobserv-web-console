@@ -382,6 +382,28 @@ describe('matchBidirectional', () => {
 });
 
 describe('parseTopologyMetrics', () => {
+  it('uses the supplied scopes to distinguish similarly named peers outside the Traffic page', () => {
+    const metrics: RawTopologyMetrics[] = [
+      {
+        metric: {
+          SrcK8S_Name: 'api',
+          SrcK8S_Type: 'Pod',
+          SrcK8S_Namespace: 'client',
+          DstK8S_Name: 'api',
+          DstK8S_Type: 'Pod',
+          DstK8S_Namespace: 'server'
+        },
+        values: [[1, 10]]
+      }
+    ];
+    const globalScopes = jest.spyOn(ContextSingleton, 'getScopes').mockReturnValue([]);
+    const [connection] = parseTopologyMetrics(metrics, 300, 'resource', 0, true, false, ScopeDefSample);
+    globalScopes.mockRestore();
+    expect(connection.source.namespace).toBe('client');
+    expect(connection.destination.namespace).toBe('server');
+    expect(connection.source.id).not.toBe(connection.destination.id);
+  });
+
   it('should disambiguate same names', () => {
     const metrics: RawTopologyMetrics[] = [
       {

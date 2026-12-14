@@ -69,9 +69,8 @@ export const getGroupName = (group: TopologyGroupTypes, scopes: ScopeConfigDef[]
   }
 };
 
-export const getCustomScopes = () => {
-  return ContextSingleton.getScopes().filter(sc => !['owner', 'resource', 'addr'].includes(sc.id));
-};
+export const getCustomScopes = (scopes = ContextSingleton.getScopes()) =>
+  scopes.filter(sc => !['owner', 'resource', 'addr'].includes(sc.id));
 
 export const getCustomScopeIds = () => {
   return getCustomScopes().map(sc => sc.id);

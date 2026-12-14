@@ -26,7 +26,8 @@
 #pf-tab-section-metrics-drawer-tabs,
 #pf-tab-section-dropped-drawer-tabs,
 #pf-tab-section-tls-drawer-tabs,
-#pf-tab-section-health-drawer-tabs {
+#pf-tab-section-health-drawer-tabs,
+#pf-tab-section-configuration-drawer-tabs {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   padding: 1.5rem !important;

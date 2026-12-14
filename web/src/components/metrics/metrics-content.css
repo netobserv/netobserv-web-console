@@ -5,6 +5,10 @@
   height: 100%;
 }
 
+.metrics-content-div--compact {
+  height: 300px;
+}
+
 .metrics-content-div.loading,
 .metrics-content-button.loading {
   cursor: wait !important;

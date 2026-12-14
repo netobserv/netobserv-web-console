@@ -332,6 +332,19 @@ export const getFilterDefinitions = (
         `${isSrc ? 'Src' : 'Dst'}K8S_Name`,
         `${isSrc ? 'Src' : 'Dst'}K8S_OwnerName`
       );
+    } else if (d.id === 'agent_ip') {
+      encoder = simpleFiltersEncoder('AgentIP');
+    } else if (d.id === 'interfaces') {
+      encoder = (values, compare) =>
+        matcher(
+          'Interfaces',
+          values.map(({ v }) =>
+            v.length > 2 && v.startsWith('"') && v.endsWith('"')
+              ? `(?-i:\\x22${_.escapeRegExp(v.slice(1, -1))}\\x22)`
+              : v
+          ),
+          compare
+        );
     } else if (d.id.includes('address')) {
       validate = addressValidation;
     } else if (d.id.includes('port')) {
@@ -384,7 +397,12 @@ export const getFilterDefinitions = (
     return { autocomplete, findOption, validate, encoder, checkCompletion };
   };
 
-  return filterDefs.map(d => {
+  // The observing agent is present on Loki flow records and disambiguates interfaces with the same name.
+  const definitions =
+    filterDefs.some(def => def.id === 'interfaces') && !filterDefs.some(def => def.id === 'agent_ip')
+      ? [...filterDefs, { id: 'agent_ip', name: t('Observing agent IP'), component: 'text' }]
+      : filterDefs;
+  return definitions.map(d => {
     return {
       id: d.id as FilterId,
       name: d.name,

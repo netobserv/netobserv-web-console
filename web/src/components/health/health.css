@@ -218,6 +218,10 @@
     padding: 1.5rem;
 }
 
+.health-gallery-drawer-tab[role="tabpanel"] {
+    padding-block-start: var(--pf-t--global--spacer--md);
+}
+
 #health-page h3 {
     padding-top: 0.6rem;
     padding-bottom: 0.6rem;

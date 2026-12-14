@@ -4,6 +4,8 @@ import * as _ from 'lodash';
 import { SilenceMatcher } from '../../api/alert';
 import { RecordingAnnotations } from '../../model/config';
 import { ContextSingleton } from '../../utils/context';
+import { valueFormat } from '../../utils/format';
+import { getIncidentRange, getTrafficURL } from '../../utils/traffic-links';
 import { buildMonitoringQueryBrowserPath } from '../forms/dynamic-form/promql-query-browser';
 
 export type Severity = 'critical' | 'warning' | 'info';
@@ -514,31 +516,30 @@ const getTrafficLink = (
   k8sKind?: string
 ): string | undefined => {
   const filters: string[] = [];
-  let params = '';
   const side = item.metadata.trafficLink?.filterDestination ? 'dst' : 'src';
   const bnf = item.metadata.trafficLink?.backAndForth !== false;
   switch (kind) {
     case 'Namespace':
       filters.push(`${side}_namespace="${name}"`);
-      params += `&bnf=${bnf}`;
       break;
     case 'Node':
       filters.push(`${side}_owner_name="${name}"`);
       filters.push(`${side}_kind="Node"`);
-      params += `&bnf=${bnf}`;
       break;
     case 'Owner':
-      // Filter by owner name
-      filters.push(`${side}_owner_name="${name}"`);
-      filters.push(`${side}_namespace="${namespace}"`);
-      filters.push(`${side}_kind="${k8sKind}"`);
-      params += `&bnf=${bnf}`;
+      if (!namespace || !k8sKind) return undefined;
+      filters.push(`${side}_resource=${k8sKind}.${namespace}.${name}`);
       break;
   }
   if (item.metadata.trafficLink?.extraFilter) {
     filters.push(item.metadata.trafficLink.extraFilter);
   }
-  return ContextSingleton.getUrl('network-traffic', `?filters=${encodeURIComponent(filters.join(';'))}${params}`);
+  return getTrafficURL(
+    filters,
+    bnf && kind !== 'Global' ? 'bidirectional' : 'all',
+    getIncidentRange(item.activeAt),
+    kind === 'Namespace' ? name : namespace
+  );
 };
 
 const criticalWeight = 1;
@@ -612,8 +613,22 @@ export const computeResourceScore = (r: HealthStat): ScoreBreakdown => {
   // inactive rules barely dented the score. Excluding them makes the score reflect only what is actually
   // happening. This also matches getStateWeight('inactive') === 0. When nothing is active the average is
   // over an empty set, which computeWeightedScore maps to a perfect 10.
-  const details: ScoreDetail[] = getAllHealthItems(r).map(computeHealthItemScore);
+  return computeHealthScore(getAllHealthItems(r));
+};
+
+export const computeHealthScore = (items: HealthItem[]): ScoreBreakdown => {
+  const details = items.map(computeHealthItemScore);
   return { score: computeWeightedScore(details), details };
+};
+
+export const formatHealthScore = (score: number): string => {
+  if (!Number.isFinite(score)) return '-';
+  const rounded = valueFormat(score, 1).trim();
+  if (score < 10 && rounded === '10') {
+    const precise = valueFormat(score, 2).trim();
+    return precise === '10' ? '< 10' : precise;
+  }
+  return rounded;
 };
 
 // Round a list of values to 1 decimal so that the rounded values still add up EXACTLY to the rounded

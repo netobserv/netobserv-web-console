@@ -27,6 +27,7 @@ export const getRecordValue = (record: Record, field: Field, defaultValue?: stri
 export type Field = keyof Flow;
 
 export interface Flow {
+  AgentIP?: string;
   SrcK8S_Namespace?: string;
   DstK8S_Namespace?: string;
   SrcK8S_Type?: string;
