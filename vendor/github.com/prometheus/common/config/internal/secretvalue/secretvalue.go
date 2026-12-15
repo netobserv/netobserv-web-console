@@ -11,16 +11,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:build (linux && appengine) || (!linux && !darwin)
+// Package secretvalue holds the switch that controls whether secret.Secret
+// values are exposed when marshalled. It lets package config keep
+// config.MarshalSecretValue as the single, user-facing switch.
+package secretvalue
 
-package util
-
-import (
-	"fmt"
-)
-
-// SysReadFile is here implemented as a noop for builds that do not support
-// the read syscall. For example Windows, or Linux on Google App Engine.
-func SysReadFile(file string) (string, error) {
-	return "", fmt.Errorf("not supported on this platform")
-}
+// Marshal points to the switch consulted when marshalling a secret.Secret.
+// Package config points it at config.MarshalSecretValue.
+var Marshal = new(bool)
