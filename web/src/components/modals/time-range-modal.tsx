@@ -21,7 +21,7 @@ export interface TimeRangeModalProps {
   maxChunkAge?: number;
   isModalOpen: boolean;
   setModalOpen: (v: boolean) => void;
-  range?: TimeRange;
+  range: TimeRange;
   setRange: (r: TimeRange) => void;
   id?: string;
 }
@@ -41,18 +41,14 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
   const [toDate, setToDate] = React.useState<string | undefined>();
   const [toTime, setToTime] = React.useState<string>('');
 
-  const dateValidator = React.useCallback(
-    (isFrom: boolean, date: Date): string => {
-      const otherDate = isFrom ? toDate : fromDate;
-      const d = otherDate ? new Date(Date.parse(otherDate)) : undefined;
-      if (isFrom && date > new Date()) {
+  const validateFrom = React.useCallback(
+    (date: Date): string => {
+      if (date > new Date()) {
         return t('From date cannot be in the future');
       }
-      return !d || !isValidDate(d) || (!isFrom && date >= d) || (isFrom && date <= d)
-        ? ''
-        : t('To date must be after From date');
+      return '';
     },
-    [fromDate, t, toDate]
+    [t]
   );
 
   //this is a hack to allow user to type into date / time inputs without having to delete previous content
@@ -116,32 +112,19 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
     input.setSelectionRange(start, end);
   };
 
-  const reloadInputs = React.useCallback(
-    (reset = false) => {
-      let from: Date;
-      let to: Date;
-      if (!reset && range && !Number.isNaN(range.from) && !Number.isNaN(range.to)) {
-        from = new Date(getDateSInMiliseconds(range.from));
-        to = new Date(getDateSInMiliseconds(range.to));
-      } else {
-        from = new Date();
-        to = new Date();
-        from.setHours(0, 0, 0, 0);
-        to.setHours(23, 59, 0, 0);
-      }
-
-      setFromDate(toISODateString(from));
-      setFromTime(twentyFourHourTime(from, true));
-      setToDate(toISODateString(to));
-      setToTime(twentyFourHourTime(to, true));
-    },
-    [range]
-  );
+  const reloadInput = React.useCallback(() => {
+    const from = new Date(getDateSInMiliseconds(range.from));
+    const to = new Date(getDateSInMiliseconds(range.to));
+    setFromDate(toISODateString(from));
+    setFromTime(twentyFourHourTime(from, true));
+    setToDate(toISODateString(to));
+    setToTime(twentyFourHourTime(to, true));
+  }, [range]);
 
   const onCancel = React.useCallback(() => {
-    reloadInputs();
+    reloadInput();
     setModalOpen(false);
-  }, [reloadInputs, setModalOpen]);
+  }, [reloadInput, setModalOpen]);
 
   const onSave = React.useCallback(() => {
     //update time inputs
@@ -160,7 +143,7 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
               <FlexItem>
                 <DatePicker
                   data-test="from-date-picker"
-                  validators={[date => dateValidator(true, date)]}
+                  validators={[validateFrom]}
                   //arguments positions are changing according to PF version
                   onChange={(e: unknown, v: unknown) => setFromDate(typeof e === 'string' ? String(e) : String(v))}
                   onInput={e => onInput(e, 'date')}
@@ -190,7 +173,6 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
               <FlexItem>
                 <DatePicker
                   data-test="to-date-picker"
-                  validators={[date => dateValidator(false, date)]}
                   rangeStart={fromDate ? new Date(Date.parse(fromDate)) : undefined}
                   //arguments positions are changing according to PF version
                   onChange={(e: unknown, v: unknown) => setToDate(typeof e === 'string' ? String(e) : String(v))}
@@ -219,7 +201,7 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
       );
     }
     return <></>;
-  }, [dateValidator, fromDate, fromTime, t, toDate, toTime]);
+  }, [validateFrom, fromDate, fromTime, t, toDate, toTime]);
 
   React.useEffect(() => {
     const from = new Date(Date.parse(`${fromDate} ${fromTime}`));
@@ -238,9 +220,9 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
   //set date / time at first start
   React.useEffect(() => {
     if (!fromDate || !fromTime || !toDate || !toTime) {
-      reloadInputs();
+      reloadInput();
     }
-  }, [fromDate, fromTime, reloadInputs, toDate, toTime]);
+  }, [fromDate, fromTime, reloadInput, toDate, toTime]);
 
   return (
     <Modal
@@ -251,10 +233,10 @@ export const TimeRangeModal: React.FC<TimeRangeModalProps> = ({
       onClose={() => onCancel()}
       footer={
         <>
-          <Button data-test="time-range-reset" key="reset" variant="link" onClick={() => reloadInputs(true)}>
+          <Button data-test="time-range-reset" key="reset" variant="link" onClick={reloadInput}>
             {t('Reset')}
           </Button>
-          <Button data-test="time-range-cancel" key="cancel" variant="link" onClick={() => onCancel()}>
+          <Button data-test="time-range-cancel" key="cancel" variant="link" onClick={onCancel}>
             {t('Cancel')}
           </Button>
           <Tooltip

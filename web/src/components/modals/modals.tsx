@@ -4,7 +4,7 @@ import { RecordType } from '../../model/flow-query';
 import { useNetflowContext } from '../../model/netflow-context';
 import { GenericPrefs, ViewPresetId } from '../../model/views';
 import { Column, ColumnSizeMap } from '../../utils/columns';
-import { TimeRange } from '../../utils/datetime';
+import { freezeTimeRange, TimeRange } from '../../utils/datetime';
 import { OverviewPanel } from '../../utils/overview-panels';
 import ColumnsModal from './columns-modal';
 import ExportModal from './export-modal';
@@ -62,7 +62,7 @@ export const Modals: React.FC<ModalsProps> = props => {
         id="time-range-modal"
         isModalOpen={props.isTRModalOpen}
         setModalOpen={props.setTRModalOpen}
-        range={typeof props.range === 'object' ? props.range : undefined}
+        range={typeof props.range === 'object' ? props.range : freezeTimeRange(props.range)}
         setRange={props.setRange}
         maxChunkAge={config.maxChunkAgeMs}
       />
