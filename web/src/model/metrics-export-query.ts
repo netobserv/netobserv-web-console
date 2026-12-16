@@ -12,8 +12,6 @@ import { ExportApiFormat } from './export-format';
 import { resolveExportLimit } from './export-limit';
 import { MetricFunction, MetricType, StructuredFlowQuery, structuredToRawQuery } from './flow-query';
 
-export type MetricsExportApiFormat = ExportApiFormat;
-
 /**
  * One metrics query to export. Metric group names are derived server-side
  * (pkg/metricsexport/groups.go) from type, function and aggregateBy.
@@ -29,7 +27,7 @@ export type MetricsExportQuery = {
 };
 
 export type MetricsExportRequest = {
-  format: MetricsExportApiFormat;
+  format: ExportApiFormat;
   includeTopologyEdges?: boolean;
   metricScope?: string;
   timeRange?: number;
@@ -232,7 +230,7 @@ export const buildMetricsExportRequest = (
   range: number | TimeRange,
   metricScope: string,
   options: {
-    format: MetricsExportApiFormat;
+    format: ExportApiFormat;
     includeTopologyEdges: boolean;
     exportAllSeries?: boolean;
   }
