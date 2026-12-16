@@ -225,6 +225,14 @@ export const topologyPage = {
         cy.get('#drawer', { timeout: 30000 }).should('exist')
         cy.get('#drawer').should('not.be.empty')
 
+        // Stop the 15s auto-refresh: scope/group changes trigger their own
+        // queries, and the periodic full-graph re-render starves Cypress
+        // interactions on grouped scopes (measured ~10x slower on the PF5
+        // stack: topology_edges_labels took 43-60min with refresh left on,
+        // while namespace-scoped tests in the same spec took ~30s).
+        // The visit() above already waited for one complete data cycle.
+        netflowPage.stopAutoRefresh()
+
         // Add filter for namespace if provided
         if (namespace) {
             cy.get(filterSelectors.filterInput).type("src_namespace=" + namespace + '{enter}')
