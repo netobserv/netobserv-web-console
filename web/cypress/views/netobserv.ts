@@ -206,9 +206,8 @@ export const Operator = {
                         cy.deployFlowcollectorFromFixture(FIXTURE_PATHS.default)
                         break;
                 }
-                // Bug: OCPBUGS-58468
-                // cy.byTestID('refresh-web-console', { timeout: 60000 }).should('exist')
-                // cy.reload(true)
+                cy.byTestID('refresh-web-console', { timeout: 60000 }).should('exist')
+                cy.reload(true)
                 if (parameters !== "StaticPlugin") {
                     cy.intercept('**/copy-login-commands*').as('reload')
                     // wait for all window refresh
@@ -498,9 +497,8 @@ export const Operator = {
     },
     deleteFlowCollector: () => {
         cy.adminCLI(`oc delete flowcollector cluster --ignore-not-found`)
-        // Bug: OCPBUGS-58468
-        // cy.byTestID('refresh-web-console', { timeout: 60000 }).should('exist')
-        // cy.reload(true)
+        cy.byTestID('refresh-web-console', { timeout: 60000 }).should('exist')
+        cy.reload(true)
     },
     uninstall: () => {
         cy.visit('k8s/all-namespaces/operators.coreos.com~v1alpha1~ClusterServiceVersion')
