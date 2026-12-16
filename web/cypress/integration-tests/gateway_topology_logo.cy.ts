@@ -1,4 +1,4 @@
-import { topologyPage, topologySelectors } from "@views/netflow-page"
+import { topologyPage } from "@views/netflow-page"
 import { Operator } from "@views/netobserv"
 import { verifyResourceSVGLogo } from "@views/netobserv-logo"
 
@@ -29,7 +29,10 @@ describe("(OCP-87215) Gateway API owner metadata", { tags: ['Network_Observabili
         topologyPage.selectScopeGroup("owner")
         topologyPage.isViewRendered()
 
-        topologyPage.waitForTopologyData(topologySelectors.node, 1)
+        // Retry until the Gateway owner node itself is rendered: other owners
+        // in the namespace can appear first, and only the gateway's own flows
+        // prove the data is ready for the logo assertion that follows.
+        topologyPage.waitForTopologyData(`g[data-id*="o=Gateway.${gatewayName}"]`)
 
         cy.byTestID('search-topology-element-input').should('exist').clear().type(gatewayName)
 
