@@ -184,6 +184,38 @@ func TestStreamsLimitReached(t *testing.T) {
 	assert.True(t, merger.limitReached)
 }
 
+func TestStreamsLimitAppliesGloballyAcrossStreams(t *testing.T) {
+	now := time.Now()
+	merger := NewStreamMerger(2)
+
+	_, err := merger.Add(qr(model.Streams{{
+		Labels: map[string]string{"group": "a"},
+		Entries: []model.Entry{{
+			Timestamp: now.Add(59 * time.Second),
+			Line:      "{group: a, seq: 59}",
+		}, {
+			Timestamp: now.Add(58 * time.Second),
+			Line:      "{group: a, seq: 58}",
+		}},
+	}}), "")
+	require.NoError(t, err)
+	_, err = merger.Add(qr(model.Streams{{
+		Labels: map[string]string{"group": "b"},
+		Entries: []model.Entry{{
+			Timestamp: now.Add(10 * time.Second),
+			Line:      "{group: b, seq: 10}",
+		}},
+	}}), "")
+	require.NoError(t, err)
+
+	result := merger.Get()
+	streams := result.Result.(model.Streams)
+	assert.True(t, result.Stats.LimitReached)
+	assert.Len(t, streams, 1)
+	assert.Equal(t, "{group: a, seq: 59}", streams[0].Entries[0].Line)
+	assert.Equal(t, "{group: a, seq: 58}", streams[0].Entries[1].Line)
+}
+
 func TestStreamsMerge_SameStream(t *testing.T) {
 	now := time.Now()
 	merger := NewStreamMerger(100)
@@ -225,7 +257,7 @@ func TestStreamsMerge_SameStream(t *testing.T) {
 }
 
 func TestStreamsMerge_Parallel(t *testing.T) {
-	merger := NewStreamMerger(100)
+	merger := NewStreamMerger(1000)
 	wg := sync.WaitGroup{}
 	wg.Add(100)
 	tstamp := time.Now()
