@@ -211,6 +211,35 @@ export const topologyPage = {
         cy.get('[data-surface="true"]').should('exist')
     },
     /**
+     * Refresh-and-retry until at least minCount elements matching selector are
+     * rendered in the topology. With the 15s auto-refresh stopped during
+     * topology setup, a single scope/filter query can return before freshly
+     * generated flows reach Loki; this re-issues the query instead of waiting
+     * on a static graph. Mirrors netflowPage.waitForTableRows.
+     */
+    waitForTopologyData: (selector: string, minCount = 1, options?: { attempts?: number; intervalMs?: number }) => {
+        const maxAttempts = options?.attempts ?? 12
+        const intervalMs = options?.intervalMs ?? 5000
+        const attempt = (remaining: number): void => {
+            cy.get('body').then($body => {
+                const found = $body.find(selector).length
+                if (found >= minCount) {
+                    return
+                }
+                if (remaining <= 0) {
+                    throw new Error(
+                        `Timed out waiting for topology data (${selector}): found=${found}, need >= ${minCount}`
+                    )
+                }
+                cy.byTestID(genSelectors.refreshBtn).click({ force: true })
+                netflowPage.waitForLokiQuery()
+                cy.wait(intervalMs)
+                attempt(remaining - 1)
+            })
+        }
+        attempt(maxAttempts)
+    },
+    /**
     * Helper function to setup topology view with optional namespace filter
     * Navigates to topology tab, clears filters, optionally applies namespace filter, and sets display options
     * @param namespace - Optional namespace to filter topology view by

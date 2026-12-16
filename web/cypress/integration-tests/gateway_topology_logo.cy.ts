@@ -47,7 +47,7 @@ describe("(OCP-87215) Gateway API owner metadata", { tags: ['Network_Observabili
         topologyPage.selectScopeGroup("owner")
         topologyPage.isViewRendered()
 
-        cy.get(topologySelectors.node, { timeout: 80000 }).should('have.length.greaterThan', 0)
+        topologyPage.waitForTopologyData(topologySelectors.node, 1)
 
         cy.byTestID('search-topology-element-input').should('exist').clear().type(gatewayName)
 
