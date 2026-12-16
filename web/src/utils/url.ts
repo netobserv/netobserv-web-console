@@ -52,25 +52,47 @@ export const useParams = <T extends Record<string, string | undefined> = Record<
 
 export const useSearchParams = useRouterSearchParams;
 
+export const netflowTrafficPath = () => {
+  if (!ContextSingleton.isOpenShiftPlugin()) {
+    return '/console-netflow-traffic';
+  }
+  return '/netflow-traffic';
+};
+
+const flowCollectorBasePath = '/k8s/cluster/flows.netobserv.io~v1beta2~FlowCollector';
+
+const isOperatorCreatePath = (pathname: string, resource: string): boolean =>
+  pathname.includes(`/operators.coreos.com~v1alpha1~ClusterServiceVersion/`) &&
+  pathname.includes(`/flows.netobserv.io~${resource}/~new`);
+
 export const flowCollectorPath = (action: 'new' | 'setup' | 'edit' | 'status') => {
-  const basePath = ContextSingleton.getUrl('flowcollector');
-  if (basePath) {
+  if (!ContextSingleton.isOpenShiftPlugin()) {
     switch (action) {
       case 'new':
-        return `${basePath}/~new`;
-      case 'setup':
-        return `${basePath}/setup`;
       case 'edit':
-        return `${basePath}/edit`;
+        return '/console-flowCollector';
+      case 'setup':
+        return '/console-flowCollector-wizard';
       case 'status':
-        return `${basePath}/status`;
+        return '/console-flowCollector-status';
     }
+  }
+  const basePath = ContextSingleton.getUrl('flowcollector') || flowCollectorBasePath;
+  switch (action) {
+    case 'new':
+      return `${basePath}/~new`;
+    case 'setup':
+      return `${basePath}/setup`;
+    case 'edit':
+      return `${basePath}/edit`;
+    case 'status':
+      return `${basePath}/status`;
   }
 };
 
 const flowCollectorPathSegment = (pathname: string = window.location.pathname): string | undefined => {
-  const prefix = ContextSingleton.getUrl('flowcollector', '/');
-  if (!prefix || !pathname.startsWith(prefix)) {
+  const prefix = `${ContextSingleton.getUrl('flowcollector') || flowCollectorBasePath}/`;
+  if (!pathname.startsWith(prefix)) {
     return undefined;
   }
   return pathname.slice(prefix.length).split('/')[0] || undefined;
@@ -81,6 +103,9 @@ export const isFlowCollectorCreatePath = (pathname: string = window.location.pat
   const segment = flowCollectorPathSegment(pathname);
   return segment === '~new' || segment === 'setup';
 };
+
+export const isFlowCollectorWizardPath = (pathname: string = window.location.pathname): boolean =>
+  pathname.startsWith(flowCollectorPath('setup')!) || isOperatorCreatePath(pathname, 'v1beta2~FlowCollector');
 
 /**
  * Resolves the FlowCollector instance name from the URL on edit/yaml routes.
@@ -100,7 +125,17 @@ export const getFlowCollectorResourceName = (pathname: string = window.location.
   }
   return segment;
 };
-export const flowMetricNewPath = '/k8s/cluster/flows.netobserv.io~v1alpha1~FlowMetric/~new';
+const flowMetricBasePath = '/k8s/cluster/flows.netobserv.io~v1alpha1~FlowMetric';
+
+export const flowMetricPath = () => {
+  if (!ContextSingleton.isOpenShiftPlugin()) {
+    return '/console-flowMetric';
+  }
+  return `${flowMetricBasePath}/~new`;
+};
+
+export const isFlowMetricWizardPath = (pathname: string = window.location.pathname): boolean =>
+  pathname === '/console-flowMetric-wizard' || isOperatorCreatePath(pathname, 'v1alpha1~FlowMetric');
 
 // React-router query argument (not backend routes)
 export enum URLParam {
