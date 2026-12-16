@@ -33,10 +33,6 @@ button.borderless-accordion {
   padding: 0 !important;
 }
 
-#drawer-tabs {
-  padding-left: 0;
-}
-
 .drawer-tab>button {
   font-size: 15px;
 }
@@ -59,18 +55,38 @@ button.borderless-accordion {
   flex: none !important;
 }
 
-#recordPanel-drawer-body {
-  padding-bottom: 5.5em !important;
+.record-drawer-panel>.pf-v6-c-drawer__panel-main {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.record-drawer-body {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.record-drawer-tabs {
+  flex: none;
+  padding-inline-start: 0;
+}
+
+.record-drawer-body>.pf-v6-c-tab-content {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+#drawer-tabs {
+  padding-left: 0;
 }
 
 .drawer-tab {
   flex: 1;
-}
-
-#pf-tab-section-details-drawer-tabs,
-#pf-tab-section-raw-drawer-tabs {
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
 }
 
 h4.record-field-title,

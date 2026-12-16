@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Config, defaultConfig } from '../model/config';
 import { buildExportQuery } from '../model/export-query';
 import { FlowQuery, FlowScope, isTimeMetric, StructuredFlowQuery, structuredToRawQuery } from '../model/flow-query';
+import { ScopeConfigDef } from '../model/scope';
 import { ContextSingleton } from '../utils/context';
 import { TimeRange } from '../utils/datetime';
 import { parseGenericMetrics, parseTopologyMetrics } from '../utils/metrics';
@@ -203,7 +204,11 @@ export const getFlowCollector = (): Promise<any> => {
     });
 };
 
-export const getFlowMetrics = (params: FlowQuery, range: number | TimeRange): Promise<FlowMetricsResult> => {
+export const getFlowMetrics = (
+  params: FlowQuery,
+  range: number | TimeRange,
+  scopes?: ScopeConfigDef[]
+): Promise<FlowMetricsResult> => {
   return getFlowMetricsGeneric(params, res => {
     return parseTopologyMetrics(
       res.result as RawTopologyMetrics[],
@@ -211,7 +216,8 @@ export const getFlowMetrics = (params: FlowQuery, range: number | TimeRange): Pr
       params.aggregateBy as FlowScope,
       res.unixTimestamp,
       !isTimeMetric(params.type),
-      res.stats.dataSources.includes('mock')
+      res.stats.dataSources.includes('mock'),
+      scopes
     );
   });
 };

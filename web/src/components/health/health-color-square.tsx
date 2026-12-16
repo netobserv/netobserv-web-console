@@ -1,7 +1,11 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { valueFormat } from '../../utils/format';
-import { computeExcessRatioStatusWeighted, computeHealthItemScore, HealthItem } from './health-helper';
+import {
+  computeExcessRatioStatusWeighted,
+  computeHealthItemScore,
+  formatHealthScore,
+  HealthItem
+} from './health-helper';
 
 import { Tooltip } from '@patternfly/react-core';
 import './health-color-square.css';
@@ -94,7 +98,7 @@ export const HealthColorSquare: React.FC<HealthColorSquareProps> = ({ item }) =>
     <Tooltip
       content={
         <>
-          {t('Score') + ': ' + valueFormat(rawScore)}
+          {t('Score') + ': ' + formatHealthScore(rawScore)}
           <br />
           {t('Weight') + ': ' + weight}
           <br />
@@ -104,7 +108,13 @@ export const HealthColorSquare: React.FC<HealthColorSquareProps> = ({ item }) =>
         </>
       }
     >
-      <div className={'cell'} style={getCellColors(scoreForMap, 0, 1, colorMap)} />
+      <span
+        className="cell"
+        style={getCellColors(scoreForMap, 0, 1, colorMap)}
+        tabIndex={0}
+        role="img"
+        aria-label={`${t('Score')}: ${formatHealthScore(rawScore)}`}
+      />
     </Tooltip>
   );
 };

@@ -38,6 +38,7 @@ export const getCompareText = (v: FilterCompare, t: TFunction) => {
 export type TargetedFilterId =
   | 'zone'
   | 'namespace'
+  | 'network'
   | 'name'
   | 'kind'
   | 'owner_name'
@@ -57,6 +58,8 @@ export type FilterId =
   | 'protocol'
   | 'direction'
   | 'interface'
+  | 'interfaces'
+  | 'agent_ip'
   | 'type'
   | 'dscp'
   | 'icmp_type'

@@ -2,11 +2,15 @@ import { FlowMetricsResult, RecordsResult } from '../api/query-response';
 import { getFlowMetrics, getFlowRecords } from '../api/routes';
 import { Filter, FilterDefinition } from '../model/filters';
 import { filtersToString, StructuredFlowQuery, structuredToRawQuery } from '../model/flow-query';
+import { ScopeConfigDef } from '../model/scope';
 import { computeStepInterval, TimeRange } from './datetime';
 import { setEndpointFilters, swapFilters } from './filters-helper';
 import { mergeStats, substractMetrics, sumMetrics } from './metrics';
 
-export const getFetchFunctions = (filterDefinitions: FilterDefinition[]) => {
+export const getFetchFunctions = (filterDefinitions: FilterDefinition[], scopes?: ScopeConfigDef[]) => {
+  const fetchMetrics: typeof getFlowMetrics = scopes
+    ? (query, range) => getFlowMetrics(query, range, scopes)
+    : getFlowMetrics;
   return {
     getRecords: (q: StructuredFlowQuery) => {
       // check back-and-forth
@@ -32,15 +36,15 @@ export const getFetchFunctions = (filterDefinitions: FilterDefinition[]) => {
         const srcList = setEndpointFilters(filterDefinitions, q.structuredFilters.list, 'src');
         // set endpoint filters as dest filters
         const dstList = setEndpointFilters(filterDefinitions, q.structuredFilters.list, 'dst');
-        return getMetricsBNF(q, range, srcList, dstList);
+        return getMetricsBNF(q, range, srcList, dstList, fetchMetrics);
       } else if (q.structuredFilters.match === 'bidirectional') {
         const swapped = swapFilters(filterDefinitions, q.structuredFilters.list);
         if (swapped.length > 0) {
-          return getMetricsBNF(q, range, q.structuredFilters.list, swapped);
+          return getMetricsBNF(q, range, q.structuredFilters.list, swapped, fetchMetrics);
         }
       }
       const rawQ = structuredToRawQuery(q);
-      return getFlowMetrics(rawQ, range);
+      return fetchMetrics(rawQ, range);
     }
   };
 };
@@ -58,7 +62,8 @@ const getMetricsBNF = (
   initialQuery: StructuredFlowQuery,
   range: number | TimeRange,
   orig: Filter[],
-  swapped: Filter[]
+  swapped: Filter[],
+  fetchMetrics: typeof getFlowMetrics
 ): Promise<FlowMetricsResult> => {
   // When bnf is on, this replaces the usual getMetrics with a function with same arguments that runs 3 queries and merge their results
   // in order to get the ORIGINAL + SWAPPED - OVERLAP
@@ -66,10 +71,10 @@ const getMetricsBNF = (
   // E.g: if ORIGINAL is "SrcNs=foo", SWAPPED is "DstNs=foo" and OVERLAP is "SrcNs=foo AND DstNs=foo"
   const matchAny = initialQuery.structuredFilters.match === 'any';
   const overlapFilters = matchAny ? undefined : [...orig, ...swapped];
-  const promOrig = getFlowMetrics({ ...initialQuery, filters: filtersToString(orig, matchAny) }, range);
-  const promSwapped = getFlowMetrics({ ...initialQuery, filters: filtersToString(swapped, matchAny) }, range);
+  const promOrig = fetchMetrics({ ...initialQuery, filters: filtersToString(orig, matchAny) }, range);
+  const promSwapped = fetchMetrics({ ...initialQuery, filters: filtersToString(swapped, matchAny) }, range);
   const promOverlap = overlapFilters
-    ? getFlowMetrics(
+    ? fetchMetrics(
         {
           ...initialQuery,
           filters: filtersToString(overlapFilters, matchAny)

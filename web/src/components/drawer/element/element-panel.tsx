@@ -22,6 +22,7 @@ import { MetricType } from '../../../model/flow-query';
 import { useNetflowContext } from '../../../model/netflow-context';
 import { GraphElementPeer, NodeData } from '../../../model/topology';
 import { defaultSize, maxSize, minSize } from '../../../utils/panel';
+import { DrawerTabs } from '../../drawer-extensions';
 import { TruncateLength } from '../../dropdowns/truncate-dropdown';
 import { HealthCard } from '../../health/health-card';
 import { HealthSuperKind } from '../../health/health-helper';
@@ -104,6 +105,18 @@ export const ElementPanel: React.FC<ElementPanelProps> = ({
     }
   }, [element, elementName, data, t]);
 
+  const peer = element instanceof BaseEdge ? undefined : data?.peer;
+  const peerScope =
+    peer?.resourceKind === 'Namespace' || healthKind === 'Namespace'
+      ? { namespace: elementName }
+      : {
+          namespace: peer?.namespace,
+          resource:
+            peer?.resourceKind && elementName
+              ? { kind: peer.resourceKind, name: elementName, namespace: peer.namespace }
+              : undefined
+        };
+
   const showDroppedTab = caps.isPktDrop && !noMetrics && !_.isEmpty(droppedMetrics);
   const elementHealth = data?.health;
   const showHealthTab = elementHealth !== undefined && healthKind !== undefined && !_.isEmpty(elementHealth);
@@ -136,64 +149,106 @@ export const ElementPanel: React.FC<ElementPanelProps> = ({
       </DrawerHead>
       <Divider />
       <DrawerPanelBody id={`${id}-drawer-body`} className="drawer-body" data-test-id="drawer-body">
-        <Tabs
-          id="drawer-tabs"
-          activeKey={activeTab}
-          usePageInsets
-          onSelect={(e, key) => setActiveTab(key as string)}
-          role="region"
-        >
-          <Tab className="drawer-tab" eventKey={'details'} title={<TabTitleText>{t('Details')}</TabTitleText>}>
-            <ElementPanelContent
-              element={element}
-              filters={filters}
-              setFilters={setFilters}
-              filterDefinitions={filterDefinitions}
-            />
-          </Tab>
-          {!noMetrics && !_.isEmpty(metrics) && (
-            <Tab className="drawer-tab" eventKey={'metrics'} title={<TabTitleText>{t('Metrics')}</TabTitleText>}>
-              <ElementPanelMetrics
-                aData={aData}
-                bData={bData}
-                isGroup={element.getType() === 'group'}
-                metrics={metrics}
-                metricType={metricType}
-                truncateLength={truncateLength}
-              />
-            </Tab>
+        <DrawerTabs scope={peerScope.namespace || peerScope.resource ? peerScope : undefined}>
+          {tabs => (
+            <Tabs
+              id="drawer-tabs"
+              mountOnEnter
+              activeKey={
+                ['details', 'metrics', 'dropped', 'health'].includes(activeTab) ||
+                tabs.some(({ id }) => id === activeTab)
+                  ? activeTab
+                  : 'details'
+              }
+              usePageInsets
+              onSelect={(e, key) => setActiveTab(key as string)}
+              role="region"
+            >
+              {[
+                <Tab
+                  key="details"
+                  className="drawer-tab"
+                  eventKey={'details'}
+                  title={<TabTitleText>{t('Details')}</TabTitleText>}
+                >
+                  <ElementPanelContent
+                    element={element}
+                    filters={filters}
+                    setFilters={setFilters}
+                    filterDefinitions={filterDefinitions}
+                  />
+                </Tab>,
+                ...(!noMetrics && !_.isEmpty(metrics)
+                  ? [
+                      <Tab
+                        key="metrics"
+                        className="drawer-tab"
+                        eventKey={'metrics'}
+                        title={<TabTitleText>{t('Metrics')}</TabTitleText>}
+                      >
+                        <ElementPanelMetrics
+                          aData={aData}
+                          bData={bData}
+                          isGroup={element.getType() === 'group'}
+                          metrics={metrics}
+                          metricType={metricType}
+                          truncateLength={truncateLength}
+                        />
+                      </Tab>
+                    ]
+                  : []),
+                ...(showDroppedTab
+                  ? [
+                      <Tab
+                        key="dropped"
+                        className="drawer-tab"
+                        eventKey={'dropped'}
+                        title={<TabTitleText>{t('Drops')}</TabTitleText>}
+                      >
+                        <ElementPanelMetrics
+                          aData={aData}
+                          bData={bData}
+                          isGroup={element.getType() === 'group'}
+                          metrics={droppedMetrics}
+                          metricType={metricType}
+                          truncateLength={truncateLength}
+                        />
+                      </Tab>
+                    ]
+                  : []),
+                ...(showHealthTab && elementHealth && healthKind
+                  ? [
+                      <Tab
+                        key="health"
+                        className="drawer-tab"
+                        eventKey={'health'}
+                        title={<TabTitleText>{t('Health')}</TabTitleText>}
+                      >
+                        <>
+                          <HealthCard
+                            resourceHealth={elementHealth}
+                            name={elementHealth.name}
+                            k8sKind={elementHealth.k8sKind}
+                            isDark={isDark || false}
+                            isSelected={true}
+                            hideTitle={true}
+                          />
+                          <div className="health-details">
+                            <RuleDetails kind={healthKind} resourceHealth={elementHealth} />
+                          </div>
+                        </>
+                      </Tab>
+                    ]
+                  : []),
+                ...tabs.map(({ id, title, content }) => (
+                  <Tab key={id} className="drawer-tab" eventKey={id} title={<TabTitleText>{title}</TabTitleText>}>
+                    {content}
+                  </Tab>
+                ))
+              ]}
+            </Tabs>
           )}
-          {showDroppedTab && (
-            <Tab className="drawer-tab" eventKey={'dropped'} title={<TabTitleText>{t('Drops')}</TabTitleText>}>
-              <ElementPanelMetrics
-                aData={aData}
-                bData={bData}
-                isGroup={element.getType() === 'group'}
-                metrics={droppedMetrics}
-                metricType={metricType}
-                truncateLength={truncateLength}
-              />
-            </Tab>
-          )}
-          {showHealthTab && elementHealth && healthKind && (
-            <Tab className="drawer-tab" eventKey={'health'} title={<TabTitleText>{t('Health')}</TabTitleText>}>
-              <>
-                <HealthCard
-                  key={`card-${alert.name}`}
-                  resourceHealth={elementHealth}
-                  name={elementHealth.name}
-                  k8sKind={elementHealth.k8sKind}
-                  isDark={isDark || false}
-                  isSelected={true}
-                  hideTitle={true}
-                />
-                <div className="health-details">
-                  <RuleDetails kind={healthKind} resourceHealth={elementHealth} />
-                </div>
-              </>
-            </Tab>
-          )}
-        </Tabs>
+        </DrawerTabs>
       </DrawerPanelBody>
     </DrawerPanelContent>
   );

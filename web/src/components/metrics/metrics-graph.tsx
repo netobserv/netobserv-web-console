@@ -43,6 +43,7 @@ export interface MetricsGraphProps {
   tooltipsTruncate: boolean;
   showLegend?: boolean;
   animate?: boolean;
+  compact?: boolean;
 }
 
 export const MetricsGraph: React.FC<MetricsGraphProps> = ({
@@ -59,7 +60,8 @@ export const MetricsGraph: React.FC<MetricsGraphProps> = ({
   itemsPerRow,
   tooltipsTruncate,
   showLegend,
-  animate
+  animate,
+  compact = false
 }) => {
   const { t } = useTranslation('plugin__netobserv-plugin');
 
@@ -84,17 +86,25 @@ export const MetricsGraph: React.FC<MetricsGraphProps> = ({
   );
 
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useLocalStorage<Dimensions>(
+  const [storedDimensions, setStoredDimensions] = useLocalStorage<Dimensions>(
     `${localStorageOverviewMetricsDimensionKey}${showLegend ? '-legend' : ''}`,
     defaultDimensions
   );
+  const [compactDimensions, setCompactDimensions] = React.useState<Dimensions>({ width: 340, height: 300 });
+  const dimensions = compact ? compactDimensions : storedDimensions;
+  const setDimensions = compact ? setCompactDimensions : setStoredDimensions;
 
   React.useEffect(() => {
     return observeDimensions(containerRef, dimensions, setDimensions);
   }, [containerRef, dimensions, setDimensions]);
 
   return (
-    <div id={`chart-${id}`} className="metrics-content-div" ref={containerRef} data-test-metrics={metrics.length}>
+    <div
+      id={`chart-${id}`}
+      className={compact ? 'metrics-content-div metrics-content-div--compact' : 'metrics-content-div'}
+      ref={containerRef}
+      data-test-metrics={metrics.length}
+    >
       <Chart
         themeColor={ChartThemeColor.multiUnordered}
         containerComponent={
@@ -114,12 +124,14 @@ export const MetricsGraph: React.FC<MetricsGraphProps> = ({
         animate={animate}
         padding={
           showLegend
-            ? {
-                bottom: (itemsPerRow && itemsPerRow > 1 ? legendData.length / 2 + 1 : legendData.length) * 25 + 75,
-                left: 90,
-                right: 50,
-                top: 50
-              }
+            ? compact
+              ? { bottom: legendData.length * 22 + 42, left: 66, right: 15, top: 15 }
+              : {
+                  bottom: (itemsPerRow && itemsPerRow > 1 ? legendData.length / 2 + 1 : legendData.length) * 25 + 75,
+                  left: 90,
+                  right: 50,
+                  top: 50
+                }
             : {
                 bottom: 0,
                 left: 0,
@@ -128,7 +140,7 @@ export const MetricsGraph: React.FC<MetricsGraphProps> = ({
               }
         }
       >
-        <ChartAxis fixLabelOverlap />
+        <ChartAxis fixLabelOverlap tickCount={compact ? 4 : undefined} />
         <ChartAxis
           dependentAxis
           showGrid

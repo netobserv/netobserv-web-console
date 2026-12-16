@@ -13,7 +13,7 @@ import {
   TopologyMetrics
 } from '../api/query-response';
 import { FlowScope, MetricFunction, MetricType, topologyTlsVersionAggregateSuffix } from '../model/flow-query';
-import { getCustomScopes } from '../model/scope';
+import { getCustomScopes, ScopeConfigDef } from '../model/scope';
 import { NodeData } from '../model/topology';
 import { roundTwoDigits } from './count';
 import { computeStepInterval, rangeToSeconds, TimeRange } from './datetime';
@@ -93,7 +93,8 @@ export const parseTopologyMetrics = (
   aggregateBy: FlowScope,
   unixTimestamp: number,
   forceZeros: boolean,
-  isMock?: boolean
+  isMock?: boolean,
+  scopes?: ScopeConfigDef[]
 ): TopologyMetrics[] => {
   const { start, end, step } = calibrateRange(
     raw.map(r => r.values),
@@ -101,7 +102,8 @@ export const parseTopologyMetrics = (
     unixTimestamp,
     isMock
   );
-  const metrics = raw.map(r => parseTopologyMetric(r, start, end, step, aggregateBy, forceZeros));
+  const customScopes = getCustomScopes(scopes);
+  const metrics = raw.map(r => parseTopologyMetric(r, start, end, step, aggregateBy, forceZeros, customScopes));
 
   const scopeForDisambiguation = aggregateBy.endsWith(topologyTlsVersionAggregateSuffix)
     ? aggregateBy.slice(0, -topologyTlsVersionAggregateSuffix.length)
@@ -166,9 +168,15 @@ export const parseGenericMetrics = (
   return raw.map(r => parseGenericMetric(r, start, end, step, aggregateBy, forceZeros));
 };
 
-export const createPeer = (fields: Partial<TopologyMetricPeer>): TopologyMetricPeer => {
+export const createPeer = (
+  fields: Partial<TopologyMetricPeer>,
+  customScopes = getCustomScopes()
+): TopologyMetricPeer => {
   const newPeer: TopologyMetricPeer = {
-    id: getPeerId(fields),
+    id: getPeerId(
+      fields,
+      customScopes.map(scope => scope.id)
+    ),
     addr: fields.addr,
     resource: fields.resource,
     owner: fields.owner,
@@ -195,7 +203,8 @@ export const createPeer = (fields: Partial<TopologyMetricPeer>): TopologyMetricP
   }
 
   // append custom scope fields to peer and set kind + display if not already done
-  getCustomScopes()
+  customScopes
+    .slice()
     .reverse()
     .forEach(sc => {
       newPeer[sc.id] = fields[sc.id] as string;
@@ -292,7 +301,8 @@ const parseTopologyMetric = (
   end: number,
   step: number,
   aggregateBy: FlowScope,
-  forceZeros: boolean
+  forceZeros: boolean,
+  customScopes: ScopeConfigDef[]
 ): TopologyMetrics => {
   const normalized = normalizeMetrics(raw.values, start, end, step, forceZeros);
   const stats = computeStats(normalized);
@@ -314,7 +324,7 @@ const parseTopologyMetric = (
         : undefined,
     subnetLabel: raw.metric.DstSubnetLabel
   };
-  getCustomScopes().forEach(sc => {
+  customScopes.forEach(sc => {
     if (!sc.labels.length) {
       console.error('invalid scope labels', sc);
     } else {
@@ -326,8 +336,8 @@ const parseTopologyMetric = (
   });
   const tls = tlsFromFlowMetricLabels(raw.metric as Flow);
   return {
-    source: createPeer(sourceFields),
-    destination: createPeer(destFields),
+    source: createPeer(sourceFields, customScopes),
+    destination: createPeer(destFields, customScopes),
     values: normalized,
     stats: stats,
     scope: aggregateBy,

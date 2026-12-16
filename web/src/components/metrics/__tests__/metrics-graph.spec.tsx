@@ -46,4 +46,14 @@ describe('<MetricsContent />', () => {
       expect(pathCount).toBeGreaterThan(0);
     });
   });
+
+  it('renders the compact traffic preview with a legend and rate units', () => {
+    const { container } = render(
+      <MetricsGraph {...props} metricFunction="rate" showArea showScatter showLegend compact />
+    );
+    const chart = container.querySelector('.metrics-content-div--compact');
+    expect(chart?.querySelector('svg')).toBeInTheDocument();
+    expect(chart).toHaveTextContent('whatever');
+    expect(chart).toHaveTextContent('Bps');
+  });
 });
