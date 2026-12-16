@@ -1,5 +1,5 @@
 import { dashboard } from "@views/dashboards-page"
-import { filterSelectors, netflowPage, topologyPage } from "@views/netflow-page"
+import { filterSelectors, netflowPage, topologyPage, topologySelectors } from "@views/netflow-page"
 import { Operator } from "@views/netobserv"
 
 const TLSPanels = [
@@ -40,7 +40,7 @@ describe('(OCP-88966) TLSTracking test', { tags: ['Network_Observability'] }, fu
             netflowPage.waitForLokiQuery()
 
             // Wait for topology to render with edges
-            cy.get('[data-kind="edge"]', { timeout: 60000 }).should('have.length.greaterThan', 0)
+            topologyPage.waitForTopologyData(topologySelectors.edge, 1)
 
             // Verify yellow/legacy lock appears (worst case: TLS 1.2 shown when both 1.2 and 1.3 present)
             cy.byLegacyTestID('edge-handler').find('g.netobserv-topology-edge-lock--legacy').should('exist')
@@ -76,7 +76,7 @@ describe('(OCP-88966) TLSTracking test', { tags: ['Network_Observability'] }, fu
             netflowPage.waitForLokiQuery()
 
             // Verify edges with HTTP cleartext traffic
-            cy.get('[data-kind="edge"]', { timeout: 30000 }).should('have.length.greaterThan', 0)
+            topologyPage.waitForTopologyData(topologySelectors.edge, 1)
 
             // Verify no open lock appears before enabling cleartext display option
             cy.byLegacyTestID('edge-handler').find('g.netobserv-topology-edge-lock--cleartext').should('not.exist')
