@@ -54,7 +54,7 @@ type exportMetricsRequest struct {
 	Queries              []exportMetricsQuery `json:"queries"`
 }
 
-func (h *Handlers) ExportMetrics(ctx context.Context) func(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) ExportMetrics() func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var code int
 		startTime := time.Now()
@@ -66,9 +66,9 @@ func (h *Handlers) ExportMetrics(ctx context.Context) func(w http.ResponseWriter
 		// POST batches multiple queries in one report (overview panels).
 		switch r.Method {
 		case http.MethodGet:
-			code = h.exportMetricsGet(ctx, w, r)
+			code = h.exportMetricsGet(r.Context(), w, r)
 		case http.MethodPost:
-			code = h.exportMetricsPost(ctx, w, r)
+			code = h.exportMetricsPost(r.Context(), w, r)
 		default:
 			code = http.StatusMethodNotAllowed
 			apierrors.Write(w, code, fmt.Errorf("method %s is not allowed", r.Method))

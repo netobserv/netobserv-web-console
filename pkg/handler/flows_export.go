@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -18,7 +17,7 @@ const (
 	flowsExportPrefix = "netobserv_flows"
 )
 
-func (h *Handlers) ExportFlows(ctx context.Context) func(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) ExportFlows() func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var code int
 		startTime := time.Now()
@@ -41,7 +40,7 @@ func (h *Handlers) ExportFlows(ctx context.Context) func(w http.ResponseWriter, 
 			apierrors.Write(w, code, err)
 			return
 		}
-		flows, code, err := h.Backends.Flows(ctx, qctx, query)
+		flows, code, err := h.Backends.Flows(r.Context(), qctx, query)
 		if err != nil {
 			apierrors.Write(w, code, err)
 			return
