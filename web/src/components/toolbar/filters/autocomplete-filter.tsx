@@ -1,7 +1,6 @@
 import {
   Button,
   Flex,
-  FlexItem,
   Menu,
   MenuContent,
   MenuItem,
@@ -43,7 +42,6 @@ export const AutocompleteFilter: React.FC<AutocompleteFilterProps> = ({
   currentValue,
   setCurrentValue
 }) => {
-  const autocompleteContainerRef = React.useRef<HTMLDivElement | null>(null);
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const optionsRef = React.useRef<HTMLDivElement | null>(null);
   const [options, setOptions] = React.useState<FilterOption[]>([]);
@@ -170,13 +168,8 @@ export const AutocompleteFilter: React.FC<AutocompleteFilterProps> = ({
   }, []);
 
   return (
-    <Flex direction={{ default: 'row' }}>
-      <div
-        id="autocomplete-container"
-        data-test="autocomplete-container"
-        ref={autocompleteContainerRef}
-        className="flex"
-      >
+    <Flex direction={{ default: 'row' }} flexWrap={{ default: 'nowrap' }} alignItems={{ default: 'alignItemsStretch' }}>
+      <div id="autocomplete-container" data-test="autocomplete-container" className="flex">
         <Popper
           trigger={
             <TextInput
@@ -212,28 +205,25 @@ export const AutocompleteFilter: React.FC<AutocompleteFilterProps> = ({
             </Menu>
           }
           isVisible={!_.isEmpty(options)}
-          enableFlip={false}
-          appendTo={autocompleteContainerRef.current || undefined}
+          preventOverflow
         />
       </div>
-      <FlexItem>
-        <Button
-          icon={<CaretDownIcon />}
-          data-test="autocomplete-menu-button"
-          id="autocomplete-menu-button"
-          variant="control"
-          aria-label="show values"
-          onClick={() =>
-            setTimeout(() => {
-              if (_.isEmpty(options)) {
-                onAutoCompleteChange(currentValue);
-              } else {
-                setOptions([]);
-              }
-            }, 100)
-          }
-        ></Button>
-      </FlexItem>
+      <Button
+        icon={<CaretDownIcon />}
+        data-test="autocomplete-menu-button"
+        id="autocomplete-menu-button"
+        variant="control"
+        aria-label="show values"
+        onClick={() =>
+          setTimeout(() => {
+            if (_.isEmpty(options)) {
+              onAutoCompleteChange(currentValue);
+            } else {
+              setOptions([]);
+            }
+          }, 100)
+        }
+      />
     </Flex>
   );
 };
