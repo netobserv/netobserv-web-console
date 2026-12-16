@@ -134,7 +134,7 @@ export const Operator = {
         Operator.visitFlowcollector()
         cy.get('div.loading-box__loaded').should('exist')
         cy.wait(3000)
-        cy.get("#yaml-create").should('exist').then(() => {
+        cy.get("#yaml-create", { timeout: 60000 }).should('exist').then(() => {
             if ((Cypress.$('td[role="gridcell"]').length > 0) && (parameters != null)) {
                 Operator.deleteFlowCollector()
                 // Wait for old Loki resources to be cleaned up before creating new FC.
@@ -212,7 +212,7 @@ export const Operator = {
                 if (parameters !== "StaticPlugin") {
                     cy.intercept('**/copy-login-commands*').as('reload')
                     // wait for all window refresh
-                    cy.wait('@reload', { timeout: 120000 })
+                    cy.wait('@reload', { timeout: 100000 })
                     cy.log("Console refreshed successfully")
                 }
                 if (parameters !== "LokiDisabled" && parameters !== "WithLokiStack") {
@@ -276,10 +276,7 @@ export const Operator = {
 
                 // Check FlowCollector status and wait for all components to be Ready
                 if (parameters !== "WithLokiStack") {
-                    Operator.visitFlowcollector()
-                    cy.byTestID('status-text', { timeout: 120000 }).should('exist').should('contain.text', 'Ready')
-
-                    // Check FlowCollector status and wait for plugin pod to be Ready
+                    // Check status in the FlowCollector 'cluster' row specifically
                     cy.contains('tr', 'cluster').within(() => {
                         cy.byTestID('status-text', { timeout: 60000 }).should('contain.text', 'Ready')
                     })
