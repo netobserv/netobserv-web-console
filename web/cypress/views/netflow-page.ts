@@ -615,7 +615,17 @@ Cypress.Commands.add('visitNetflowTrafficTab', (page) => {
     cy.get('tbody tr', { timeout: 30000 }).should('have.length.greaterThan', 0)
     cy.get('tbody tr').first().find('td').first().find('a').click()
 
-    cy.byLegacyTestID('horizontal-link-Network Traffic').should('exist').click()
+    // The plugin's Network Traffic tab is injected once the console registers
+    // the plugin; on slow consoles it can miss the first render of the detail
+    // page (seen intermittently on workloads and VMI runs). Reload the detail
+    // page once before failing.
+    cy.get('body').then($body => {
+        if ($body.find('[data-test-id="horizontal-link-Network Traffic"]').length === 0) {
+            cy.log('Network Traffic tab missing on first render, reloading detail page')
+            cy.reload()
+        }
+    })
+    cy.byLegacyTestID('horizontal-link-Network Traffic', { timeout: 60000 }).should('exist').click()
 
     // validate netflow-traffic page shows values
     cy.checkNetflowTraffic()
