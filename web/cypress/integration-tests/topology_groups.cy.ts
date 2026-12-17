@@ -45,8 +45,9 @@ describe("(OCP-53591) Netflow Topology groups features", { tags: ['Network_Obser
         let lastRefresh = Cypress.$("#lastRefresh").text()
         cy.log(`last refresh is ${lastRefresh}`)
         cy.get('#scope-step-2 button').click().then(slider => {
-            netflowPage.waitForLokiQuery()
-            cy.wait(3000)
+            // Grouping changes only re-query on the next refresh cycle; with
+            // the auto-refresh stopped, trigger it explicitly.
+            netflowPage.refreshNow()
             cy.get('#lastRefresh').invoke('text').should('not.eq', lastRefresh)
         })
 
