@@ -85,7 +85,12 @@ export const HealthReadonlyContext: React.FC<HealthReadonlyContextProps> = ({
 
   return (
     <div className="health-readonly-content" data-test={`health-${contextId}-content`}>
-      <HealthDrawerContainer title={copy.groupsSectionTitle} stats={stats.groups} kind={stats.grouping.superKind} isDark={isDark} />
+      <HealthDrawerContainer
+        title={copy.groupsSectionTitle}
+        stats={stats.groups}
+        kind={stats.grouping.superKind}
+        isDark={isDark}
+      />
     </div>
   );
 };

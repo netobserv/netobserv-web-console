@@ -290,9 +290,7 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
       const isPeerGrouping = activeReadonlyStats.grouping.kind === 'peer';
       // Static t() calls per grouping kind so i18next-parser extracts them all.
       const groupsTabTitle = isPeerGrouping ? t('Peers') : t('Nodes');
-      const groupsTabAriaLabel = isPeerGrouping
-        ? t('Tab alerts per peer')
-        : t('Tab alerts per node');
+      const groupsTabAriaLabel = isPeerGrouping ? t('Tab alerts per peer') : t('Tab alerts per node');
       const groupsTestId = isPeerGrouping ? 'peers' : 'nodes';
       return (
         <Tabs

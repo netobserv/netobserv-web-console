@@ -588,6 +588,24 @@ func GetRules() func(w http.ResponseWriter, r *http.Request) {
 					"rules":    kialiRules,
 				})
 			}
+			bgpRules := filterAlertingRules(getBgpSessionAlertRules(), matchers)
+			if len(bgpRules) > 0 {
+				groups = append(groups, map[string]any{
+					"name":     "BGPSessionHealth",
+					"file":     "/etc/prometheus/rules/bgp-cloud-connector/rules-frrk8s.yaml",
+					"interval": 30,
+					"rules":    bgpRules,
+				})
+			}
+			bfdRules := filterAlertingRules(getBfdSessionAlertRules(), matchers)
+			if len(bfdRules) > 0 {
+				groups = append(groups, map[string]any{
+					"name":     "BFDSessionHealth",
+					"file":     "/etc/prometheus/rules/bgp-cloud-connector/rules-frrk8s.yaml",
+					"interval": 30,
+					"rules":    bfdRules,
+				})
+			}
 		}
 
 		res := map[string]any{

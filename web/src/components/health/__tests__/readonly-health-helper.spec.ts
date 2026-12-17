@@ -112,7 +112,6 @@ describe('readonly-health-helper', () => {
     expect(getPeerNameFromLabels({})).toBeUndefined();
   });
 
-
   it('marks unavailable when no allowlisted rules are present', () => {
     const stats = buildReadonlyStats([], false, 'OVN');
     expect(stats.available).toBe(false);
