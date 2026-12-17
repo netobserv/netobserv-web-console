@@ -15,7 +15,8 @@ const allFeats: Feature[] = [
   'udnMapping',
   'zones',
   'subnetLabels',
-  'multiNetworks'
+  'multiNetworks',
+  'bgpEnrichment'
 ];
 
 const promLabelsNoFeat = [
@@ -39,7 +40,9 @@ const promLabelsAllFeats = promLabelsNoFeat.concat(
   'SrcK8S_Zone',
   'DstK8S_Zone',
   'SrcK8S_NetworkName',
-  'DstK8S_NetworkName'
+  'DstK8S_NetworkName',
+  'SrcASN',
+  'DstASN'
 );
 
 describe('Getting all available scopes', () => {
@@ -50,7 +53,16 @@ describe('Getting all available scopes', () => {
 
   it('should have feature scopes available with Loki', () => {
     const scopes = ScopeDefSample.filter(sc => isScopeAvailable(sc, allFeats, [], ColumnConfigSampleDefs, false));
-    expect(scopes.map(sc => sc.id)).toEqual(['cluster', 'network', 'zone', 'host', 'namespace', 'owner', 'resource']);
+    expect(scopes.map(sc => sc.id)).toEqual([
+      'cluster',
+      'network',
+      'asn',
+      'zone',
+      'host',
+      'namespace',
+      'owner',
+      'resource'
+    ]);
   });
 
   it('should have some standard scopes available with Prometheus', () => {
@@ -63,6 +75,14 @@ describe('Getting all available scopes', () => {
   it('should have some feature scopes available with Prometheus', () => {
     const scopes = ScopeDefSample.filter(sc =>
       isScopeAvailable(sc, allFeats, promLabelsAllFeats, ColumnConfigSampleDefs, true)
+    );
+    expect(scopes.map(sc => sc.id)).toEqual(['cluster', 'network', 'asn', 'zone', 'host', 'namespace', 'owner']);
+  });
+
+  it('should not have the ASN scope on Prometheus without ASN labels', () => {
+    const promLabelsNoAsn = promLabelsAllFeats.filter(l => l !== 'SrcASN' && l !== 'DstASN');
+    const scopes = ScopeDefSample.filter(sc =>
+      isScopeAvailable(sc, allFeats, promLabelsNoAsn, ColumnConfigSampleDefs, true)
     );
     expect(scopes.map(sc => sc.id)).toEqual(['cluster', 'network', 'zone', 'host', 'namespace', 'owner']);
   });

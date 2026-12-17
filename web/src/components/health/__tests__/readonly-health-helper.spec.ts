@@ -4,8 +4,10 @@ import {
   buildReadonlyStats,
   countReadonlyActiveAlerts,
   getNodeNameFromLabels,
+  getPeerNameFromLabels,
   getReadonlySummaryCounts,
-  getReadonlyTabStats
+  getReadonlyTabStats,
+  PEER_GROUPING
 } from '../readonly-health-helper';
 
 const makeRule = (
@@ -65,10 +67,11 @@ describe('readonly-health-helper', () => {
     ];
     const stats = buildReadonlyStats(rules, true, 'OVN');
     expect(stats.available).toBe(true);
+    expect(stats.grouping.kind).toBe('node');
     expect(stats.global.critical.firing).toHaveLength(0);
     expect(stats.global.warning.firing).toHaveLength(1);
-    expect(stats.byNode).toHaveLength(2);
-    expect(stats.byNode.find(s => s.name === 'worker-b')).toBeDefined();
+    expect(stats.groups).toHaveLength(2);
+    expect(stats.groups.find(s => s.name === 'worker-b')).toBeDefined();
     expect(countReadonlyActiveAlerts(stats)).toBe(3);
     expect(getReadonlyTabStats(stats)).toHaveLength(3);
   });
@@ -79,9 +82,34 @@ describe('readonly-health-helper', () => {
       makeRule('OVNKubernetesNodePodDeleteError', 'pending', { instance: 'worker-a:9095' })
     ];
     const stats = buildReadonlyStats(rules, true, 'OVN');
-    expect(stats.byNode).toHaveLength(1);
-    expect(stats.byNode[0].name).toBe('worker-a');
+    expect(stats.groups).toHaveLength(1);
+    expect(stats.groups[0].name).toBe('worker-a');
     expect(countReadonlyActiveAlerts(stats)).toBe(2);
+  });
+
+  it('groups alerts by peer with the peer grouping', () => {
+    const rules = [
+      makeRule('BGPSessionDown', 'firing', { peer: '10.0.45.12' }),
+      makeRule('BGPPeerFlapping', 'pending', { peer: '10.0.45.13' }),
+      makeRule('BGPNoPrefixesAnnounced', 'firing', { peer: '10.0.45.12' }),
+      makeRule('BFDSessionDown', 'firing')
+    ];
+    const stats = buildReadonlyStats(rules, true, 'BGP', PEER_GROUPING);
+    expect(stats.grouping.kind).toBe('peer');
+    expect(stats.grouping.superKind).toBe('Peer');
+    expect(stats.global.warning.firing).toHaveLength(1);
+    expect(stats.groups).toHaveLength(2);
+    expect(stats.groups.find(s => s.name === '10.0.45.12')).toBeDefined();
+    expect(stats.groups.find(s => s.name === '10.0.45.13')).toBeDefined();
+    stats.groups.forEach(stat => expect(stat.k8sKind).toBe('Peer'));
+    expect(countReadonlyActiveAlerts(stats)).toBe(4);
+    expect(getReadonlyTabStats(stats)).toHaveLength(3);
+  });
+
+  it('extracts peer names from labels', () => {
+    expect(getPeerNameFromLabels({ peer: '10.0.45.12' })).toBe('10.0.45.12');
+    expect(getPeerNameFromLabels({ instance: '10.0.45.12:9090' })).toBe('10.0.45.12:9090');
+    expect(getPeerNameFromLabels({})).toBeUndefined();
   });
 
   it('marks unavailable when no allowlisted rules are present', () => {

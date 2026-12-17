@@ -8,7 +8,7 @@ import { buildMonitoringQueryBrowserPath } from '../forms/dynamic-form/promql-qu
 
 export type Severity = 'critical' | 'warning' | 'info';
 export type AlertState = 'firing' | 'pending' | 'silenced' | 'recording' | 'inactive';
-export type HealthSuperKind = 'Global' | 'Node' | 'Namespace' | 'Owner';
+export type HealthSuperKind = 'Global' | 'Node' | 'Namespace' | 'Owner' | 'Peer';
 export type HealthMode = 'alert' | 'recording';
 
 export const getItemMode = (item: HealthItem): HealthMode => (item.state === 'recording' ? 'recording' : 'alert');

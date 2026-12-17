@@ -2,6 +2,7 @@ import { AlertStates, PrometheusResponse } from '@openshift-console/dynamic-plug
 import { SilenceMatcher } from '../../api/alert';
 import { getAlerts, getRecordingRules, getSilencedAlerts, queryPrometheusMetric } from '../../api/routes';
 import { RecordingAnnotations } from '../../model/config';
+import { isBgpPlatformAlertName } from './bgp-platform-alerts';
 import { isExcludedFromNetobservHealth } from './health-context';
 import { HealthItem, isSilenced, RecordingRuleMetric, rulesToHealthItems } from './health-helper';
 import { injectAlertRuleIds } from './ovn-health-fetcher';
@@ -9,7 +10,16 @@ import { injectAlertRuleIds } from './ovn-health-fetcher';
 export const fetchNetworkHealth = (recordingAnnotations: RecordingAnnotations) => {
   // matching netobserv="true" catches all alerts designed for netobserv (not necessarily owned by it)
   const alertsP = getAlerts('netobserv="true"').then(res =>
-    injectAlertRuleIds(res.data.groups).filter(rule => !isExcludedFromNetobservHealth(rule))
+    injectAlertRuleIds(res.data.groups).filter(rule => {
+      // Annotation-routed rules belong to their read-only context tab.
+      if (isExcludedFromNetobservHealth(rule)) {
+        return false;
+      }
+      // Temporary shim: bgp-cloud-connector rules carry the health annotation without a contextTab;
+      // they belong to the BGP read-only context, not to the scored NetObserv context
+      // (see bgp-platform-alerts.ts). Remove once they carry contextTab routing.
+      return !isBgpPlatformAlertName(rule.name);
+    })
   );
 
   const silencedP = getSilencedAlerts('netobserv=true')

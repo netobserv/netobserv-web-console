@@ -155,7 +155,11 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
 
   const activeViewLabel = React.useMemo(() => {
     if (isReadonlyContext) {
-      return activeReadonlySubTab === 'per-node' ? t('Nodes') : t('Global');
+      if (activeReadonlySubTab === 'per-group') {
+        // Static t() calls per grouping kind so i18next-parser extracts them all.
+        return activeReadonlyStats?.grouping.kind === 'peer' ? t('Peers') : t('Nodes');
+      }
+      return t('Global');
     }
     switch (activeNetobservTab) {
       case 'global':
@@ -169,7 +173,7 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
       default:
         return t('Global');
     }
-  }, [activeNetobservTab, activeReadonlySubTab, isReadonlyContext, t]);
+  }, [activeNetobservTab, activeReadonlyStats, activeReadonlySubTab, isReadonlyContext, t]);
 
   const panelContent = () => {
     if (isRulesManagerOpen) {
@@ -283,6 +287,11 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
   const renderSubTabs = () => {
     if (isReadonlyContext && activeReadonlyStats) {
       const subTabPrefix = `health-${activeContextTab}`;
+      const isPeerGrouping = activeReadonlyStats.grouping.kind === 'peer';
+      // Static t() calls per grouping kind so i18next-parser extracts them all.
+      const groupsTabTitle = isPeerGrouping ? t('Peers') : t('Nodes');
+      const groupsTabAriaLabel = isPeerGrouping ? t('Tab alerts per peer') : t('Tab alerts per node');
+      const groupsTestId = isPeerGrouping ? 'peers' : 'nodes';
       return (
         <Tabs
           activeKey={activeReadonlySubTab}
@@ -298,10 +307,10 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
             aria-label={t('Tab global alerts')}
           />
           <Tab
-            eventKey={'per-node'}
-            data-test={`${subTabPrefix}-tab-nodes`}
-            title={<HealthTabTitle title={t('Nodes')} stats={activeReadonlyStats.byNode} />}
-            aria-label={t('Tab alerts per node')}
+            eventKey={'per-group'}
+            data-test={`${subTabPrefix}-tab-${groupsTestId}`}
+            title={<HealthTabTitle title={groupsTabTitle} stats={activeReadonlyStats.groups} />}
+            aria-label={groupsTabAriaLabel}
           />
         </Tabs>
       );

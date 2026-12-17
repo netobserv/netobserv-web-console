@@ -19,6 +19,14 @@ export const ScopeDefSample: ScopeConfigDef[] = [
     stepInto: 'namespace'
   },
   {
+    id: 'asn',
+    name: 'ASN',
+    description: 'Autonomous System Number from BGP advertised prefixes',
+    labels: ['SrcASN', 'DstASN'],
+    feature: 'bgpEnrichment',
+    filters: ['src_asn', 'dst_asn']
+  },
+  {
     id: 'zone',
     name: 'Zone',
     description: 'Availability zone',

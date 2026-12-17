@@ -5,7 +5,7 @@ import { ScopeDefSample } from '../../components/__tests-data__/scopes';
 import { buildStats } from '../../components/health/health-helper';
 import { ContextSingleton } from '../../utils/context';
 import { createPeer } from '../../utils/metrics';
-import { getGroupName, getGroupsForScope, getStepInto, resolveGroupTypes } from '../scope';
+import { getGroupName, getGroupsForScope, getStepInto, resolveGroupTypes, ScopeConfigDef } from '../scope';
 import { AGGREGATE_EDGE_TYPE, DefaultOptions, generateDataModel, maybeAggregateEdges } from '../topology';
 
 const t = ((s: string) => s) as TFunction;
@@ -71,6 +71,42 @@ describe('Check enabled groups', () => {
 
     name = getGroupName('namespaces+zzz', ScopeDefSample, (s: string) => s);
     expect(name).toEqual('Namespace + invalid zzz');
+  });
+
+  it('should keep asns groups only when the asn scope is defined', () => {
+    const hostScope: ScopeConfigDef = {
+      id: 'host',
+      name: 'Node',
+      description: 'Node on which the resources are running',
+      labels: [],
+      groups: ['asns', 'clusters', 'asns+clusters']
+    };
+    const asnScope: ScopeConfigDef = {
+      id: 'asn',
+      name: 'ASN',
+      description: 'Autonomous System Number from BGP advertised prefixes',
+      labels: ['SrcASN', 'DstASN'],
+      feature: 'bgpEnrichment'
+    };
+    const clusterScope: ScopeConfigDef = {
+      id: 'cluster',
+      name: 'Cluster',
+      description: 'Cluster name or identifier',
+      labels: [],
+      feature: 'multiCluster'
+    };
+
+    // With the asn scope defined, asns groups pass the availability filter.
+    const withAsn = getGroupsForScope('host', [hostScope, asnScope, clusterScope]);
+    expect(withAsn).toEqual(['none', 'auto', 'asns', 'clusters', 'asns+clusters']);
+
+    // Without it, asns groups are dropped from the dropdown.
+    const withoutAsn = getGroupsForScope('host', [hostScope, clusterScope]);
+    expect(withoutAsn).toEqual(['none', 'auto', 'clusters']);
+
+    // The asns group resolves its display name from the asn scope.
+    expect(getGroupName('asns', [asnScope], (s: string) => s)).toEqual('ASN');
+    expect(getGroupName('asns', [hostScope, clusterScope], (s: string) => s)).toEqual('invalid asns');
   });
 
   it('should get next scope', () => {

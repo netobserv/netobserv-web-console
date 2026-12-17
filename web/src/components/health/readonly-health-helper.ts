@@ -18,7 +18,7 @@ export const getReadonlySummaryCounts = (stats: ReadonlyHealthStats): ReadonlySu
     warning: emptySeverityCounts(),
     info: emptySeverityCounts()
   };
-  const items = [stats.global, ...stats.byNode].flatMap(stat => getAllHealthItems(stat));
+  const items = [stats.global, ...stats.groups].flatMap(stat => getAllHealthItems(stat));
   items.forEach(item => {
     const bucket = counts[item.severity] ?? counts.info;
     switch (item.state) {
@@ -38,15 +38,42 @@ export const getReadonlySummaryCounts = (stats: ReadonlyHealthStats): ReadonlySu
   return counts;
 };
 
-const NODE_LABEL_KEYS = ['node', 'instance'] as const;
+/**
+ * How a read-only context groups its alerts besides the cluster-wide (global) view: which alert
+ * label identifies the grouping resource and how it is presented. Built-in contexts pick a
+ * grouping when they are assembled (see health-contexts-fetcher.ts); annotation-routed contexts
+ * default to nodes.
+ */
+export type ReadonlyGrouping = {
+  /** Grouping flavor, used by renderers for labels and data-test ids. */
+  kind: 'node' | 'peer';
+  /** Label keys identifying the grouping resource, in priority order. */
+  labelKeys: readonly string[];
+  /** HealthSuperKind used for stat cards in the grouped view. */
+  superKind: 'Node' | 'Peer';
+};
+
+export const NODE_GROUPING: ReadonlyGrouping = {
+  kind: 'node',
+  labelKeys: ['node', 'instance'],
+  superKind: 'Node'
+};
+
+export const PEER_GROUPING: ReadonlyGrouping = {
+  kind: 'peer',
+  labelKeys: ['peer', 'instance'],
+  superKind: 'Peer'
+};
 
 export type ReadonlyHealthStats = {
   /** At least one allowlisted platform alert rule exists in Prometheus. */
   available: boolean;
   /** Fallback human title for the context tab (annotation displayName or a formatted id). */
   displayName: string;
+  /** How alerts are grouped besides the global view. */
+  grouping: ReadonlyGrouping;
   global: HealthStat;
-  byNode: HealthStat[];
+  groups: HealthStat[];
 };
 
 export const normalizeNodeLabelValue = (value: string): string => {
@@ -65,10 +92,31 @@ export const normalizeNodeLabelValue = (value: string): string => {
 };
 
 export const getNodeNameFromLabels = (labels: Record<string, string>): string | undefined => {
-  for (const key of NODE_LABEL_KEYS) {
+  for (const key of NODE_GROUPING.labelKeys) {
     const value = labels[key];
     if (value) {
       return normalizeNodeLabelValue(value);
+    }
+  }
+  return undefined;
+};
+
+export const getPeerNameFromLabels = (labels: Record<string, string>): string | undefined => {
+  for (const key of PEER_GROUPING.labelKeys) {
+    const value = labels[key];
+    if (value) {
+      return value;
+    }
+  }
+  return undefined;
+};
+
+/** Extract the grouping resource name from alert labels, or undefined for cluster-wide items. */
+const getGroupNameFromLabels = (labels: Record<string, string>, grouping: ReadonlyGrouping): string | undefined => {
+  for (const key of grouping.labelKeys) {
+    const value = labels[key];
+    if (value) {
+      return grouping.kind === 'node' ? normalizeNodeLabelValue(value) : value;
     }
   }
   return undefined;
@@ -101,26 +149,30 @@ const pushItem = (stat: HealthStat, item: HealthItem) => {
   }
 };
 
-/** Build readonly-alerts context stats grouped by cluster-wide vs node. Excludes NetObserv health score. */
+/**
+ * Build readonly-alerts context stats grouped by cluster-wide vs the context grouping
+ * (nodes or peers). Excludes NetObserv health score.
+ */
 export const buildReadonlyStats = (
   alertRules: Rule[],
   available: boolean,
-  displayName: string
+  displayName: string,
+  grouping: ReadonlyGrouping = NODE_GROUPING
 ): ReadonlyHealthStats => {
   const items = rulesToHealthItems(alertRules, {}, []);
   const global = emptyStat('');
-  const byNodeMap = new Map<string, HealthStat>();
+  const groupsMap = new Map<string, HealthStat>();
 
   items.forEach(item => {
     if (item.state === 'inactive') {
       return;
     }
-    const node = getNodeNameFromLabels(item.labels);
-    if (node) {
-      let stat = byNodeMap.get(node);
+    const groupName = getGroupNameFromLabels(item.labels, grouping);
+    if (groupName) {
+      let stat = groupsMap.get(groupName);
       if (!stat) {
-        stat = emptyStat(node, undefined, 'Node');
-        byNodeMap.set(node, stat);
+        stat = emptyStat(groupName, undefined, grouping.superKind);
+        groupsMap.set(groupName, stat);
       }
       pushItem(stat, item);
     } else {
@@ -128,16 +180,16 @@ export const buildReadonlyStats = (
     }
   });
 
-  const byNode = _.sortBy(
-    Array.from(byNodeMap.values()).filter(stat => getAllHealthItems(stat).length > 0),
+  const groups = _.sortBy(
+    Array.from(groupsMap.values()).filter(stat => getAllHealthItems(stat).length > 0),
     s => s.name
   );
 
-  return { available, displayName, global, byNode };
+  return { available, displayName, grouping, global, groups };
 };
 
 export const countReadonlyActiveAlerts = (stats: ReadonlyHealthStats): number => {
-  return getAllHealthItems(stats.global).length + stats.byNode.reduce((n, s) => n + getAllHealthItems(s).length, 0);
+  return getAllHealthItems(stats.global).length + stats.groups.reduce((n, s) => n + getAllHealthItems(s).length, 0);
 };
 
 export const getReadonlyTabStats = (stats: ReadonlyHealthStats): HealthStat[] => {
@@ -145,5 +197,5 @@ export const getReadonlyTabStats = (stats: ReadonlyHealthStats): HealthStat[] =>
   if (getAllHealthItems(stats.global).length > 0) {
     result.push(stats.global);
   }
-  return result.concat(stats.byNode);
+  return result.concat(stats.groups);
 };
