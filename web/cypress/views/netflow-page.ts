@@ -112,6 +112,15 @@ export const netflowPage = {
             }
         })
     },
+    /**
+     * Trigger a manual refresh and wait for the query to settle. Use after
+     * changing query options (scope, group, filters) that only re-query on
+     * the next refresh cycle now that the 15s auto-refresh is stopped.
+     */
+    refreshNow: () => {
+        cy.byTestID(genSelectors.refreshBtn).click({ force: true })
+        netflowPage.waitForLokiQuery()
+    },
     resetClearFilters: () => {
         const tryReset = (retries = 3): void => {
             cy.get('body').then($body => {
@@ -211,6 +220,35 @@ export const topologyPage = {
         cy.get('[data-surface="true"]').should('exist')
     },
     /**
+     * Refresh-and-retry until at least minCount elements matching selector are
+     * rendered in the topology. With the 15s auto-refresh stopped during
+     * topology setup, a single scope/filter query can return before freshly
+     * generated flows reach Loki; this re-issues the query instead of waiting
+     * on a static graph. Mirrors netflowPage.waitForTableRows.
+     */
+    waitForTopologyData: (selector: string, minCount = 1, options?: { attempts?: number; intervalMs?: number }) => {
+        const maxAttempts = options?.attempts ?? 12
+        const intervalMs = options?.intervalMs ?? 5000
+        const attempt = (remaining: number): void => {
+            cy.get('body').then($body => {
+                const found = $body.find(selector).length
+                if (found >= minCount) {
+                    return
+                }
+                if (remaining <= 0) {
+                    throw new Error(
+                        `Timed out waiting for topology data (${selector}): found=${found}, need >= ${minCount}`
+                    )
+                }
+                cy.byTestID(genSelectors.refreshBtn).click({ force: true })
+                netflowPage.waitForLokiQuery()
+                cy.wait(intervalMs)
+                attempt(remaining - 1)
+            })
+        }
+        attempt(maxAttempts)
+    },
+    /**
     * Helper function to setup topology view with optional namespace filter
     * Navigates to topology tab, clears filters, optionally applies namespace filter, and sets display options
     * @param namespace - Optional namespace to filter topology view by
@@ -224,6 +262,14 @@ export const topologyPage = {
         // Wait for topology page to load
         cy.get('#drawer', { timeout: 30000 }).should('exist')
         cy.get('#drawer').should('not.be.empty')
+
+        // Stop the 15s auto-refresh: scope/group changes trigger their own
+        // queries, and the periodic full-graph re-render starves Cypress
+        // interactions on grouped scopes (measured ~10x slower on the PF5
+        // stack: topology_edges_labels took 43-60min with refresh left on,
+        // while namespace-scoped tests in the same spec took ~30s).
+        // The visit() above already waited for one complete data cycle.
+        netflowPage.stopAutoRefresh()
 
         // Add filter for namespace if provided
         if (namespace) {
@@ -277,8 +323,9 @@ export const topologyPage = {
         }
         cy.get('#lastRefresh').invoke('text').then((lastRefresh) => {
             cy.get(`${selector} button`).click().then(slider => {
-                netflowPage.waitForLokiQuery()
-                cy.wait(3000)
+                // Grouping changes only re-query on the next refresh cycle;
+                // with the auto-refresh stopped, trigger it explicitly.
+                netflowPage.refreshNow()
                 cy.get('#lastRefresh').invoke('text').should('not.eq', lastRefresh)
             })
         })
@@ -568,7 +615,17 @@ Cypress.Commands.add('visitNetflowTrafficTab', (page) => {
     cy.get('tbody tr', { timeout: 30000 }).should('have.length.greaterThan', 0)
     cy.get('tbody tr').first().find('td').first().find('a').click()
 
-    cy.byLegacyTestID('horizontal-link-Network Traffic').should('exist').click()
+    // The plugin's Network Traffic tab is injected once the console registers
+    // the plugin; on slow consoles it can miss the first render of the detail
+    // page (seen intermittently on workloads and VMI runs). Reload the detail
+    // page once before failing.
+    cy.get('body').then($body => {
+        if ($body.find('[data-test-id="horizontal-link-Network Traffic"]').length === 0) {
+            cy.log('Network Traffic tab missing on first render, reloading detail page')
+            cy.reload()
+        }
+    })
+    cy.byLegacyTestID('horizontal-link-Network Traffic', { timeout: 60000 }).should('exist').click()
 
     // validate netflow-traffic page shows values
     cy.checkNetflowTraffic()
