@@ -112,6 +112,15 @@ export const netflowPage = {
             }
         })
     },
+    /**
+     * Trigger a manual refresh and wait for the query to settle. Use after
+     * changing query options (scope, group, filters) that only re-query on
+     * the next refresh cycle now that the 15s auto-refresh is stopped.
+     */
+    refreshNow: () => {
+        cy.byTestID(genSelectors.refreshBtn).click({ force: true })
+        netflowPage.waitForLokiQuery()
+    },
     resetClearFilters: () => {
         const tryReset = (retries = 3): void => {
             cy.get('body').then($body => {
@@ -314,8 +323,9 @@ export const topologyPage = {
         }
         cy.get('#lastRefresh').invoke('text').then((lastRefresh) => {
             cy.get(`${selector} button`).click().then(slider => {
-                netflowPage.waitForLokiQuery()
-                cy.wait(3000)
+                // Grouping changes only re-query on the next refresh cycle;
+                // with the auto-refresh stopped, trigger it explicitly.
+                netflowPage.refreshNow()
                 cy.get('#lastRefresh').invoke('text').should('not.eq', lastRefresh)
             })
         })
