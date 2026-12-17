@@ -8,7 +8,8 @@ import { getReadonlyContextDescriptor } from './readonly-context-descriptors';
 import { ReadonlyHealthStats } from './readonly-health-helper';
 import { RuleDetails } from './rule-details';
 
-export type HealthReadonlyView = 'global' | 'per-node';
+/** Sub-tab views of a read-only context: cluster-wide, or grouped by the context grouping. */
+export type HealthReadonlyView = 'global' | 'per-group';
 
 export interface HealthReadonlyContextProps {
   contextId: string;
@@ -28,8 +29,10 @@ export const HealthReadonlyContext: React.FC<HealthReadonlyContextProps> = ({
   const { t } = useTranslation('plugin__netobserv-plugin');
   const copy = getReadonlyContextDescriptor(contextId, stats.displayName, t).copy;
   const testPrefix = `health-${contextId}`;
+  // e.g. health-ovn-nodes-healthy / health-bgp-peers-healthy
+  const groupsTestId = stats.grouping.kind === 'peer' ? 'peers-healthy' : 'nodes-healthy';
   const globalItems = getAllHealthItems(stats.global);
-  const hasNodeItems = stats.byNode.some(s => getAllHealthItems(s).length > 0);
+  const hasGroupItems = stats.groups.some(s => getAllHealthItems(s).length > 0);
 
   if (isLoading) {
     return (
@@ -68,12 +71,12 @@ export const HealthReadonlyContext: React.FC<HealthReadonlyContextProps> = ({
     );
   }
 
-  if (!hasNodeItems) {
+  if (!hasGroupItems) {
     return (
       <Bullseye>
         <EmptyState
-          data-test={`${testPrefix}-nodes-healthy`}
-          titleText={<Title headingLevel="h2">{copy.nodesHealthyTitle}</Title>}
+          data-test={`${testPrefix}-${groupsTestId}`}
+          titleText={<Title headingLevel="h2">{copy.groupsHealthyTitle}</Title>}
           icon={CheckCircleIcon}
         />
       </Bullseye>
@@ -82,7 +85,7 @@ export const HealthReadonlyContext: React.FC<HealthReadonlyContextProps> = ({
 
   return (
     <div className="health-readonly-content" data-test={`health-${contextId}-content`}>
-      <HealthDrawerContainer title={copy.nodesSectionTitle} stats={stats.byNode} kind={'Node'} isDark={isDark} />
+      <HealthDrawerContainer title={copy.groupsSectionTitle} stats={stats.groups} kind={stats.grouping.superKind} isDark={isDark} />
     </div>
   );
 };

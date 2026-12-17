@@ -170,8 +170,8 @@ const buildOvnDescriptor = (t: TFunction): ReadonlyContextDescriptor => ({
     sectionDetails: t('Managed by the OpenShift cluster network operator. Not included in the NetObserv health score.'),
     globalHealthyTitle: t('No cluster-wide OVN platform alerts'),
     globalSectionTitle: t('Cluster-wide OVN alerts'),
-    nodesHealthyTitle: t('No OVN platform alerts per node'),
-    nodesSectionTitle: t('OVN alerts per node'),
+    groupsHealthyTitle: t('No OVN platform alerts per node'),
+    groupsSectionTitle: t('OVN alerts per node'),
     unavailableTitle: t('OVN platform alerts unavailable'),
     unavailableBody: t(
       'OpenShift OVN-Kubernetes platform alerts were not found. This tab is available on OpenShift clusters using the OVN-Kubernetes network plugin.'
