@@ -12,7 +12,7 @@ import {
 
 jest.mock('axios', () => ({
   __esModule: true,
-  default: { get: jest.fn() }
+  default: { get: jest.fn(), defaults: {} }
 }));
 const mockedGet = axios.get as jest.Mock;
 
@@ -121,7 +121,7 @@ variants.forEach(variant => {
             limit: 100,
             structuredFilters: { list: [], match: 'all' }
           },
-          ['SrcAddr', 'DstAddr']
+          { columns: ['SrcAddr', 'DstAddr'] }
         )
       ).toEqual(
         variant.expectedBase +
