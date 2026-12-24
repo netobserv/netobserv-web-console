@@ -3,11 +3,13 @@ import * as _ from 'lodash';
 import { AlertsResult, SilenceMatcher } from '../../api/alert';
 import { getAlerts, getAlertsByRuleGroup, getAllSilencedAlerts } from '../../api/routes';
 import { RecordingAnnotations } from '../../model/config';
+import { discoverBgpPlatformRules } from './bgp-platform-alerts';
 import {
   formatContextTabTitle,
   getRuleHealthContextId,
   isReadonlyAlertsContext,
   isValidHealthContextId,
+  NETOBSERV_CONTEXT_BGP,
   NETOBSERV_CONTEXT_NETOBSERV,
   NETOBSERV_CONTEXT_OVN,
   parseHealthContextAnnotation,
@@ -21,7 +23,7 @@ import {
   isOvnPlatformTabAvailable,
   OVN_RULES_GROUP_NAMES
 } from './ovn-health-fetcher';
-import { buildReadonlyStats, ReadonlyHealthStats } from './readonly-health-helper';
+import { buildReadonlyStats, PEER_GROUPING, ReadonlyGrouping, ReadonlyHealthStats } from './readonly-health-helper';
 
 export type ReadonlyHealthContexts = Record<string, ReadonlyHealthStats>;
 
@@ -82,8 +84,12 @@ export const fetchHealthContexts = (recordingAnnotations: RecordingAnnotations):
       const groups = [...netobservAlerts.data.groups, ...ovnAlerts.data.groups];
       const readonlyContexts = createReadonlyContexts();
 
-      // Group all annotation-routed read-only rules by their target context tab.
-      const rulesByContext = _.groupBy(discoverAnnotationReadonlyRules(groups), r => getRuleHealthContextId(r));
+      // Group all annotation-routed read-only rules by their target context tab. Annotation-routed
+      // rules carry the netobserv="true" label by contract (see health-context.ts), so only the
+      // label-matched groups are considered here.
+      const rulesByContext = _.groupBy(discoverAnnotationReadonlyRules(netobservAlerts.data.groups), r =>
+        getRuleHealthContextId(r)
+      );
 
       // Temporary shim: merge legacy (un-annotated) CNO OVN rules into the OVN context.
       const legacyOvnRules = discoverOvnPlatformRules(groups).filter(
@@ -96,6 +102,20 @@ export const fetchHealthContexts = (recordingAnnotations: RecordingAnnotations):
         );
       }
 
+      // Temporary shim: bgp-cloud-connector BGP/BFD rules carry the health annotation without a
+      // contextTab; route them to the BGP context by allowlisted name (see bgp-platform-alerts.ts).
+      const legacyBgpRules = discoverBgpPlatformRules(netobservAlerts.data.groups);
+      if (legacyBgpRules.length > 0) {
+        rulesByContext[NETOBSERV_CONTEXT_BGP] = _.uniqBy(
+          [...(rulesByContext[NETOBSERV_CONTEXT_BGP] ?? []), ...legacyBgpRules],
+          r => r.id ?? r.name
+        );
+      }
+
+      // Read-only context grouping: BGP/BFD alerts are grouped per BGP peer, everything else per node.
+      const contextGrouping = (contextId: string): ReadonlyGrouping | undefined =>
+        contextId === NETOBSERV_CONTEXT_BGP ? PEER_GROUPING : undefined;
+
       Object.entries(rulesByContext).forEach(([contextId, rules]) => {
         if (!isValidHealthContextId(contextId)) {
           return;
@@ -103,7 +123,12 @@ export const fetchHealthContexts = (recordingAnnotations: RecordingAnnotations):
         const alertRules = applySilences(rules, silenced);
         const available =
           contextId === NETOBSERV_CONTEXT_OVN ? isOvnPlatformTabAvailable(groups, alertRules) : alertRules.length > 0;
-        const stats = buildReadonlyStats(alertRules, available, resolveDisplayName(contextId, alertRules));
+        const stats = buildReadonlyStats(
+          alertRules,
+          available,
+          resolveDisplayName(contextId, alertRules),
+          contextGrouping(contextId)
+        );
         if (stats.available) {
           readonlyContexts[contextId] = stats;
         }

@@ -15,9 +15,16 @@ import { PrometheusLabels, Rule } from '@openshift-console/dynamic-plugin-sdk';
  * OVN platform alerts on current OpenShift clusters carry no such annotation; they are
  * discovered by a temporary hard-coded shim (see ovn-health-fetcher.ts) until CNO ships
  * the annotation on its alerts.
+ *
+ * BGP/BFD session alerts from bgp-cloud-connector carry the annotation key but with an empty
+ * JSON object (no contextTab), so they cannot be routed generically yet either; they are
+ * discovered by another temporary shim (see bgp-platform-alerts.ts) and must also be kept out
+ * of the scored NetObserv context (see health-fetcher.ts). Remove that shim once bgp-cloud-connector
+ * ships contextTab routing in its rules annotation.
  */
 export const NETOBSERV_CONTEXT_NETOBSERV = 'netobserv';
 export const NETOBSERV_CONTEXT_OVN = 'ovn';
+export const NETOBSERV_CONTEXT_BGP = 'bgp';
 
 export type HealthContextKind = 'netobserv' | 'readonly-alerts';
 

@@ -33,7 +33,7 @@ export const getNetobservContextStats = (health: HealthStats): HealthStat[] => [
   ...health.byOwner
 ];
 
-export const getReadonlyContextStats = (stats: ReadonlyHealthStats): HealthStat[] => [stats.global, ...stats.byNode];
+export const getReadonlyContextStats = (stats: ReadonlyHealthStats): HealthStat[] => [stats.global, ...stats.groups];
 
 export const getContextTabActiveCount = (stats: HealthStat[]): number =>
   stats.reduce((total, stat) => total + getAllHealthItems(stat).length, 0);

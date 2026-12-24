@@ -2,7 +2,7 @@ import { Content, ContentVariants } from '@patternfly/react-core';
 import { TFunction } from 'i18next';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { NETOBSERV_CONTEXT_OVN } from './health-context';
+import { NETOBSERV_CONTEXT_BGP, NETOBSERV_CONTEXT_OVN } from './health-context';
 import { buildGenericReadonlyCopy, ReadonlyContextCopy } from './readonly-context-copy';
 
 /**
@@ -170,8 +170,8 @@ const buildOvnDescriptor = (t: TFunction): ReadonlyContextDescriptor => ({
     sectionDetails: t('Managed by the OpenShift cluster network operator. Not included in the NetObserv health score.'),
     globalHealthyTitle: t('No cluster-wide OVN platform alerts'),
     globalSectionTitle: t('Cluster-wide OVN alerts'),
-    nodesHealthyTitle: t('No OVN platform alerts per node'),
-    nodesSectionTitle: t('OVN alerts per node'),
+    groupsHealthyTitle: t('No OVN platform alerts per node'),
+    groupsSectionTitle: t('OVN alerts per node'),
     unavailableTitle: t('OVN platform alerts unavailable'),
     unavailableBody: t(
       'OpenShift OVN-Kubernetes platform alerts were not found. This tab is available on OpenShift clusters using the OVN-Kubernetes network plugin.'
@@ -182,13 +182,95 @@ const buildOvnDescriptor = (t: TFunction): ReadonlyContextDescriptor => ({
   ScoringInfoContent: OvnScoringInfoContent
 });
 
+/** Temporary curated BGP/BFD session alerts info panel (until bgp-cloud-connector ships contextTab routing). */
+const BgpScoringInfoContent: React.FC = () => {
+  const { t } = useTranslation('plugin__netobserv-plugin');
+  return (
+    <>
+      <Content component={ContentVariants.h3}>{t('What are BGP/BFD alerts?')}</Content>
+      <Content component={ContentVariants.p}>
+        {t(
+          // eslint-disable-next-line max-len
+          'These are Prometheus alerts from bgp-cloud-connector based on frr-k8s metrics. They monitor BGP session state, BFD liveness, prefix advertisement, and peer stability.'
+        )}
+      </Content>
+
+      <Content component={ContentVariants.h3}>{t('Not included in the NetObserv health score')}</Content>
+      <Content component={ContentVariants.p}>
+        {t(
+          'BGP/BFD alerts are shown for visibility only. They do not contribute to the 0–10 NetObserv health score calculated from NetObserv health rules.'
+        )}
+      </Content>
+
+      <ReadonlySeverityStatesInfo />
+
+      <Content component={ContentVariants.h3}>{t('Alert types')}</Content>
+
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BGPSessionDown')}</strong>: {t('A BGP session has been down for more than 1 minute.')}
+      </Content>
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BGPPeerFlapping')}</strong>: {t('A BGP session is flapping (excessive opens in 10 minutes).')}
+      </Content>
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BGPNoPrefixesReceived')}</strong>: {t('An established session has no received prefixes.')}
+      </Content>
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BGPNoPrefixesAnnounced')}</strong>: {t('An established session has no announced prefixes.')}
+      </Content>
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BFDSessionDown')}</strong>: {t('A BFD session has been down for more than 30 seconds.')}
+      </Content>
+      <Content component="p" className="health-scoring-list-item">
+        <strong>{t('BFDPeerFlapping')}</strong>: {t('A BFD session is flapping (excessive down events in 10 minutes).')}
+      </Content>
+
+      <Content component={ContentVariants.h3}>{t('Grouping by peer')}</Content>
+      <Content component={ContentVariants.p}>
+        {t(
+          'Alerts are grouped by the peer label from frr-k8s metrics, showing which BGP neighbor is affected. The Global view shows alerts without a specific peer label.'
+        )}
+      </Content>
+
+      <Content component={ContentVariants.h3}>{t('Read-only view')}</Content>
+      <Content component={ContentVariants.p}>
+        {t(
+          // eslint-disable-next-line max-len
+          'These alerts cannot be managed from NetObserv. Use bgp-cloud-connector and frr-k8s documentation to investigate session issues.'
+        )}
+      </Content>
+    </>
+  );
+};
+
+const buildBgpDescriptor = (t: TFunction): ReadonlyContextDescriptor => ({
+  displayName: t('BGP'),
+  copy: {
+    summaryLabel: t('BGP/BFD session alerts'),
+    sectionDetails: t('Managed by bgp-cloud-connector. Not included in the NetObserv health score.'),
+    globalHealthyTitle: t('No cluster-wide BGP/BFD alerts'),
+    globalSectionTitle: t('Cluster-wide BGP/BFD alerts'),
+    groupsHealthyTitle: t('No BGP/BFD alerts per peer'),
+    groupsSectionTitle: t('BGP/BFD alerts per peer'),
+    unavailableTitle: t('BGP/BFD alerts unavailable'),
+    unavailableBody: t(
+      // eslint-disable-next-line max-len
+      'BGP/BFD session alerts were not found. This tab is available on clusters with bgp-cloud-connector and frr-k8s deployed.'
+    ),
+    loadingLabel: t('Loading BGP/BFD alerts')
+  },
+  scoringTitle: t('Understanding BGP/BFD Alerts'),
+  ScoringInfoContent: BgpScoringInfoContent
+});
+
 /**
- * Built-in descriptors keyed by context id. Currently only the temporary OVN shim; remove this
- * entry once CNO OVN alerts carry the netobserv_io_network_health annotation and can flow through
- * the generic path with their own displayName.
+ * Built-in descriptors keyed by context id. Currently only the temporary OVN and BGP shims; remove
+ * these entries once the owning components ship the netobserv_io_network_health annotation with
+ * contextTab routing and can flow through the generic path with their own displayName.
  */
 const BUILTIN_DESCRIPTORS: Record<string, (t: TFunction) => ReadonlyContextDescriptor> = {
-  [NETOBSERV_CONTEXT_OVN]: buildOvnDescriptor
+  [NETOBSERV_CONTEXT_OVN]: buildOvnDescriptor,
+  [NETOBSERV_CONTEXT_BGP]: buildBgpDescriptor
 };
 
 /** Resolve the presentation descriptor for a read-only alerts context. */
