@@ -193,6 +193,10 @@ describe('(OCP-84821) Network Health test', { tags: ['Network_Observability'] },
                 // select Owner group
                 topologyPage.selectGroupWithSlider("Owner")
                 topologyPage.selectGroupWithSlider("Namespace")
+                // Freeze the graph before clicking a node: the 15s
+                // auto-refresh re-renders the topology and can detach the
+                // node mid-click (element disappeared during actionability).
+                netflowPage.stopAutoRefresh()
                 // click on the NS and check Health tab in sidebar.
                 cy.get('g[data-kind="node"] > g').eq(1).parent().should('exist').click()
                 cy.get('#elementPanel').should('be.visible')
