@@ -6,6 +6,7 @@ import {
   collectAvailableNamespaces,
   computeHealthItemScore,
   computeResourceScore,
+  formatHealthScore,
   HealthItem,
   HealthStat,
   isSilenced,
@@ -59,6 +60,16 @@ const mockAlert = (
 };
 
 describe('health helpers, score', () => {
+  it.each([
+    [NaN, '-'],
+    [2.455, '2.5'],
+    [9.972, '9.97'],
+    [9.999, '< 10'],
+    [10, '10']
+  ])('formats %s as %s without rounding up to a perfect score', (score, expected) => {
+    expect(formatHealthScore(score)).toBe(expected);
+  });
+
   it('should compute unweighted alert min score', () => {
     const alert = mockAlert('test', 'critical', 'firing', 10, 10);
     const score = computeHealthItemScore(alert);

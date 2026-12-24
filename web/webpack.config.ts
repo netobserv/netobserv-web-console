@@ -100,10 +100,11 @@ module.exports = {
         description: "This plugin adds network observability views to the OpenShift Console",
         exposedModules: {
           "contextInit": "./openshift/context-init.tsx",
-          "netflowParent": "./components/netflow-traffic-parent.tsx",
           "netflowTab": "./components/netflow-traffic-tab.tsx",
           "netflowDevTab": "./components/netflow-traffic-dev-tab.tsx",
-          "networkHealth": "./components/health/network-health.tsx",
+          "networkingPages": "./openshift/networking-pages.tsx",
+          "trafficPreview": "./openshift/traffic-preview.tsx",
+          "healthPreview": "./openshift/health-preview.tsx",
         },
       },
       extensions: [
@@ -157,7 +158,7 @@ module.exports = {
           properties: {
             path: "/netflow-traffic",
             component: {
-              "$codeRef": "netflowParent.default"
+              "$codeRef": "networkingPages.TrafficPage"
             }
           }
         },
@@ -166,10 +167,28 @@ module.exports = {
           properties: {
             path: "/network-health",
             component: {
-              "$codeRef": "networkHealth.default"
+              "$codeRef": "networkingPages.HealthPage"
             }
           },
           "flags": { "required": ["CAN_LIST_NS"] }
+        },
+        {
+          type: "netobserv.topology/observability-card",
+          properties: {
+            id: "network-traffic",
+            showOnResourceDetails: true,
+            kinds: ["Namespace", "Pod", "VirtualMachine", "VirtualMachineInstance", "Service", "Node", "NodeGroup", "NetworkAttachmentDefinition", "UserDefinedNetwork", "ClusterUserDefinedNetwork", "NodeInterface", "Deployment", "ReplicaSet", "StatefulSet", "DaemonSet", "Job", "CronJob", "Route", "Ingress"],
+            component: { $codeRef: "trafficPreview" }
+          }
+        },
+        {
+          type: "netobserv.topology/observability-card",
+          properties: {
+            id: "network-health",
+            requiresNamespace: true,
+            component: { $codeRef: "healthPreview" }
+          },
+          flags: { required: ["CAN_LIST_NS"] }
         },
         {
           type: "console.tab/horizontalNav",

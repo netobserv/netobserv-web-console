@@ -24,10 +24,10 @@ export const getTopologyEdgeId = (sourceId: string, targetId: string) => {
  * @param fields list of fields returned from metrics that identify the element
  * @returns string that identify the peer
  */
-export const getPeerId = (fields: Partial<TopologyMetricPeer>): string => {
+export const getPeerId = (fields: Partial<TopologyMetricPeer>, customScopeIds = getCustomScopeIds()): string => {
   const parts = [];
   // add scope defined outside of the special ones
-  getCustomScopeIds().forEach(sc => {
+  customScopeIds.forEach(sc => {
     if (fields[sc]) {
       parts.push(`${sc}=${fields[sc]}`);
     }

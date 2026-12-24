@@ -72,7 +72,9 @@ export const NetworkHealth: React.FC<{}> = ({}) => {
     activeReadonlySubTab,
     updateFromFetch
   } = useHealthContexts();
-  const [activeNetobservTab, setActiveNetobservTab] = React.useState<NetobservSubTab>('global');
+  const [activeNetobservTab, setActiveNetobservTab] = React.useState<NetobservSubTab>(() =>
+    filters.namespaces.length > 0 ? 'per-namespace' : 'global'
+  );
   const [config, setConfig] = React.useState<Config>(defaultConfig);
   const [configLoaded, setConfigLoaded] = React.useState(false);
   const [isScoringDrawerOpen, setIsScoringDrawerOpen] = React.useState<boolean>(false);

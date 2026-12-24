@@ -12,8 +12,7 @@ import {
 import { BellIcon, ExclamationCircleIcon, ExclamationTriangleIcon, InfoAltIcon } from '@patternfly/react-icons';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { valueFormat } from '../../utils/format';
-import { computeResourceScore, HealthStat, ScoreBreakdown } from './health-helper';
+import { computeResourceScore, formatHealthScore, HealthStat, ScoreBreakdown } from './health-helper';
 
 import './health-card.css';
 
@@ -170,7 +169,7 @@ export const HealthCard: React.FC<HealthCardProps> = ({
               </FlexItem>
               <FlexItem>
                 <Content component={ContentVariants.p} className="health-card-score">
-                  {isNaN(score) || !isFinite(score) ? '-' : valueFormat(score, 1)}
+                  {formatHealthScore(score)}
                 </Content>
               </FlexItem>
             </Flex>

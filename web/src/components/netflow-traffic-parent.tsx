@@ -3,6 +3,8 @@ import { Bullseye, PageSection, Spinner } from '@patternfly/react-core';
 import * as React from 'react';
 import { getRole } from '../api/routes';
 import { config } from '../utils/config';
+import { ContextSingleton } from '../utils/context';
+import { getURLParams } from '../utils/url';
 import AlertFetcher from './alerts/fetcher';
 import SamplingBanner from './alerts/sampling-banner';
 import { NetflowTraffic, NetflowTrafficProps } from './netflow-traffic';
@@ -26,7 +28,8 @@ class NetflowTrafficParent extends React.Component<Props, State> {
       .then(role => {
         let namespace = this.state.namespace;
         if (role === 'dev') {
-          namespace = window?.sessionStorage?.getItem('bridge/last-namespace-name') || 'default';
+          const linkNamespace = ContextSingleton.isOpenShiftPlugin() ? getURLParams().get('namespace') : null;
+          namespace = linkNamespace || window?.sessionStorage?.getItem('bridge/last-namespace-name') || 'default';
         }
         this.setState({ role, namespace });
       })
