@@ -77,7 +77,7 @@ export const FilterSearchInput: React.FC<FilterSearchInputProps> = ({
 }) => {
   const { t } = useTranslation('plugin__netobserv-plugin');
 
-  const filterSearchInputContainerRef = React.useRef(null);
+  const filterSearchInputContainerRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const popperRef = useOutsideClickEvent(() => {
     // delay this to avoid conflict with onToggle event
@@ -98,6 +98,27 @@ export const FilterSearchInput: React.FC<FilterSearchInputProps> = ({
   const [suggestions, setSuggestions] = React.useState<Suggestion[]>([]);
   const [isPopperOpen, setPopperOpen] = React.useState(false);
   const [submitPending, setSubmitPending] = React.useState(false);
+  const [popperMaxHeight, setPopperMaxHeight] = React.useState<number>();
+  const isPopperVisible = isPopperOpen || suggestions.length > 0;
+
+  React.useLayoutEffect(() => {
+    if (!isPopperVisible) return;
+
+    const updateHeight = () => {
+      const trigger = filterSearchInputContainerRef.current?.getBoundingClientRect();
+      if (!trigger) return;
+      // Leave room for the edge of the viewport whichever side Popper chooses.
+      setPopperMaxHeight(Math.max(0, Math.max(trigger.top, window.innerHeight - trigger.bottom) - 8));
+    };
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    window.addEventListener('scroll', updateHeight, true);
+    return () => {
+      window.removeEventListener('resize', updateHeight);
+      window.removeEventListener('scroll', updateHeight, true);
+    };
+  }, [isPopperVisible]);
 
   const reset = React.useCallback(() => {
     setCompare(FilterCompare.equal);
@@ -411,7 +432,7 @@ export const FilterSearchInput: React.FC<FilterSearchInputProps> = ({
 
   const popper = React.useCallback(() => {
     return (
-      <div id="filter-popper" ref={popperRef} role="dialog">
+      <div id="filter-popper" ref={popperRef} role="dialog" style={{ maxHeight: popperMaxHeight }}>
         {suggestions.length ? (
           <FilterSearchSuggestions
             suggestions={suggestions}
@@ -447,6 +468,7 @@ export const FilterSearchInput: React.FC<FilterSearchInputProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     popperRef,
+    popperMaxHeight,
     suggestions,
     filterDefinitions,
     direction,
@@ -479,12 +501,14 @@ export const FilterSearchInput: React.FC<FilterSearchInputProps> = ({
     <div id="filter-search-input-container" ref={filterSearchInputContainerRef}>
       <Popper
         trigger={searchInput()}
-        triggerRef={searchInputRef}
+        triggerRef={filterSearchInputContainerRef}
         popper={popper()}
         popperRef={popperRef}
-        isVisible={isPopperOpen || suggestions.length > 0}
-        enableFlip={false}
-        appendTo={filterSearchInputContainerRef.current || undefined}
+        isVisible={isPopperVisible}
+        width="trigger"
+        minWidth="0"
+        maxWidth="min(40rem, calc(100vw - 16px))"
+        preventOverflow
       />
     </div>
   );

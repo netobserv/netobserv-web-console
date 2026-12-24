@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 
 import { defaultConfig } from '../../../../model/config';
@@ -37,6 +37,26 @@ describe('<FilterSearchInput />', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('bounds the advanced search panel to the space available above or below its trigger', async () => {
+    const { container } = render(<FilterSearchInput {...props} />);
+    const trigger = container.querySelector('#filter-search-input-container')!;
+    const bounds = jest
+      .spyOn(trigger, 'getBoundingClientRect')
+      .mockReturnValue(DOMRect.fromRect({ y: 24, height: 40 }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open advanced search' }));
+    });
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.style.maxHeight).toBe(`${window.innerHeight - 72}px`);
+
+    bounds.mockReturnValue(DOMRect.fromRect({ y: window.innerHeight - 80, height: 40 }));
+    await act(async () => {
+      fireEvent.scroll(window);
+    });
+    expect(dialog.style.maxHeight).toBe(`${window.innerHeight - 88}px`);
   });
 
   it('should parse search input', async () => {

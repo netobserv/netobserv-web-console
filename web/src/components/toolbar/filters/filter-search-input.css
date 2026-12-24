@@ -4,12 +4,16 @@
   max-width: 100%;
 }
 
-#filter-search-input,
-#filter-popper {
+#filter-search-input {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100%;
   box-sizing: border-box;
+}
+
+#filter-popper {
+  box-sizing: border-box;
+  overflow: auto;
 }
 
 /* Prefer a comfortable default width when space allows */
