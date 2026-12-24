@@ -4,11 +4,16 @@ import * as React from 'react';
 import { TimeRange } from '../../../utils/datetime';
 import TimeRangeModal, { TimeRangeModalProps } from '../time-range-modal';
 
+const initialRange: TimeRange = {
+  from: new Date().setHours(0, 0, 0, 0) / 1000,
+  to: new Date().setHours(23, 59, 0, 0) / 1000
+};
+
 describe('<TimeRangeModal />', () => {
   const props: TimeRangeModalProps = {
     isModalOpen: true,
     setModalOpen: jest.fn(),
-    range: undefined,
+    range: initialRange,
     setRange: jest.fn(),
     id: 'time-range-modal'
   };
@@ -47,10 +52,7 @@ describe('<TimeRangeModal />', () => {
   });
 
   it('should update range on save', async () => {
-    const nowRange: TimeRange = {
-      from: new Date().setHours(0, 0, 0, 0) / 1000,
-      to: new Date().setHours(23, 59, 0, 0) / 1000
-    };
+    const expectedRange = initialRange;
 
     render(<TimeRangeModal {...props} />);
     await act(async () => {
@@ -69,13 +71,13 @@ describe('<TimeRangeModal />', () => {
       fireEvent.change(fromTimeInput, { target: { value: '10:15:30' } });
       jest.runAllTimers();
     });
-    nowRange.from = new Date(2021, 11, 1, 10, 15, 30, 0).getTime() / 1000;
+    expectedRange.from = new Date(2021, 11, 1, 10, 15, 30, 0).getTime() / 1000;
 
     await act(async () => {
       fireEvent.click(saveButton);
       jest.runAllTimers();
     });
-    expect(props.setRange).toHaveBeenNthCalledWith(1, nowRange);
+    expect(props.setRange).toHaveBeenNthCalledWith(1, expectedRange);
 
     // Set end date & time and press save
     await act(async () => {
@@ -83,13 +85,13 @@ describe('<TimeRangeModal />', () => {
       fireEvent.change(toTimeInput, { target: { value: '23:00:00' } });
       jest.runAllTimers();
     });
-    nowRange.to = new Date(2021, 11, 15, 23, 0, 0, 0).getTime() / 1000;
+    expectedRange.to = new Date(2021, 11, 15, 23, 0, 0, 0).getTime() / 1000;
 
     await act(async () => {
       fireEvent.click(saveButton);
       jest.runAllTimers();
     });
-    expect(props.setRange).toHaveBeenNthCalledWith(2, nowRange);
+    expect(props.setRange).toHaveBeenNthCalledWith(2, expectedRange);
   });
 
   it('should allow same day with different times (NETOBSERV-2665)', async () => {

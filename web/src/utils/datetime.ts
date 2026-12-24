@@ -24,6 +24,14 @@ export interface TimeRange {
   to: number;
 }
 
+export const freezeTimeRange = (fromDuration: number): TimeRange => {
+  const now = Date.now() / 1000;
+  return {
+    from: now - fromDuration,
+    to: now
+  };
+};
+
 export const getTimeRangeOptions = (t: TFunction, includeCustom = true) => {
   const timeOptions = {
     '5m': t('Last 5 minutes'),
